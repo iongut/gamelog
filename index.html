@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>GameLog | Mi biblioteca de videojuegos</title>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <header>
+        <h1>GameLog</h1>
+        <p>Mi biblioteca personal de videojuegos</p>
+    </header>
+
+    <main>
+        <section>
+            <h2>Mi colección</h2>
+            <p id="stats"></p>
+
+            <!-- Añadir juego -->
+            <form id="game-form" class="game-form">
+                <input id="game-title" type="text" placeholder="Nombre del juego" autocomplete="off" required>
+                <button type="submit">Añadir</button>
+            </form>
+
+            <!-- Filtros -->
+            <div class="filters">
+                <button type="button" data-filter="all" class="active">Todos</button>
+                <button type="button" data-filter="played">Jugados</button>
+                <button type="button" data-filter="pending">Pendientes</button>
+            </div>
+
+            <!-- Listado -->
+            <ul id="game-list" class="game-list"></ul>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+
+</body>
+</html>

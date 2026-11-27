@@ -1,0 +1,201 @@
+
+/* =================================
+   1. CONFIGURACIÓN GENERAL
+================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #111318;
+    color: #f5f5f5;
+    margin: 0;
+    padding: 40px;
+}
+
+
+/* =================================
+   2. CABECERA
+================================= */
+
+header {
+    margin-bottom: 48px;
+}
+
+header h1 {
+    font-size: 36px;
+    margin: 0 0 8px;
+    letter-spacing: -1px;
+}
+
+header p {
+    color: #9297a1;
+    margin: 0;
+}
+
+
+/* =================================
+   3. CONTENIDO PRINCIPAL
+================================= */
+
+main {
+    max-width: 1200px;
+}
+
+section h2 {
+    font-size: 24px;
+    margin-bottom: 8px;
+}
+
+section p {
+    color: #9297a1;
+    line-height: 1.6;
+}
+
+
+/* =================================
+   4. FORMULARIO Y FILTROS
+================================= */
+
+.game-form {
+    display: flex;
+    gap: 8px;
+    margin: 24px 0 16px;
+}
+
+.game-form input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    font-size: 16px;
+    background-color: #1b1e25;
+    color: #f5f5f5;
+    border: 1px solid #2c303a;
+    border-radius: 6px;
+}
+
+button {
+    font: inherit;
+    cursor: pointer;
+    padding: 10px 16px;
+    background-color: #1b1e25;
+    color: #f5f5f5;
+    border: 1px solid #2c303a;
+    border-radius: 6px;
+}
+
+button:hover {
+    border-color: #5b8cff;
+}
+
+.game-form button,
+.filters button.active {
+    background-color: #5b8cff;
+    border-color: #5b8cff;
+    color: #fff;
+}
+
+.filters {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.filters button {
+    padding: 6px 12px;
+    font-size: 14px;
+}
+
+
+/* =================================
+   5. LISTADO DE JUEGOS
+================================= */
+
+.game-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.game {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    background-color: #1b1e25;
+    border: 1px solid #2c303a;
+    border-radius: 8px;
+}
+
+.game-played {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    min-width: 0;
+}
+
+.game-played input {
+    width: 18px;
+    height: 18px;
+    accent-color: #5b8cff;
+}
+
+.game-title {
+    overflow-wrap: anywhere;
+}
+
+.game:not(.is-played) .game-title {
+    color: #9297a1;
+}
+
+.game-rating {
+    color: #9297a1;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.rating {
+    font-size: 14px;
+    padding: 4px;
+    background-color: #111318;
+    color: #f5f5f5;
+    border: 1px solid #2c303a;
+    border-radius: 4px;
+}
+
+.delete {
+    padding: 4px 8px;
+    background: none;
+    border-color: transparent;
+    color: #9297a1;
+}
+
+.delete:hover {
+    color: #ff6b6b;
+    border-color: #ff6b6b;
+}
+
+.empty {
+    color: #9297a1;
+    padding: 16px 0;
+}
+
+
+/* =================================
+   6. RESPONSIVE
+================================= */
+
+@media (max-width: 600px) {
+    body {
+        padding: 24px;
+    }
+
+    header h1 {
+        font-size: 30px;
+    }
+}
