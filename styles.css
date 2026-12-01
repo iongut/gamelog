@@ -1,6 +1,30 @@
+/* =================================
+   1. VARIABLES DE DISEÑO
+================================= */
+
+:root {
+    --bg: #ffffff;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --line: #e6e6e6;
+    --line-soft: #efefef;
+    --surface: #f4f4f4;
+    --surface-2: #f7f7f7;
+
+    --accent: #d3356d;          /* frambuesa: acciones principales */
+    --accent-hover: #bf2b60;
+    --accent-soft: rgba(211, 53, 109, 0.1);
+    --gold: #b8860b;            /* estrellas */
+    --gold-soft: #f8efd6;
+
+    --radius-card: 20px;
+    --radius-box: 22px;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
 
 /* =================================
-   1. CONFIGURACIÓN GENERAL
+   2. CONFIGURACIÓN GENERAL
 ================================= */
 
 * {
@@ -8,194 +32,795 @@
 }
 
 body {
-    font-family: Arial, sans-serif;
-    background-color: #111318;
-    color: #f5f5f5;
     margin: 0;
-    padding: 40px;
+    font-family: "Figtree", Inter, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
 }
 
-
-/* =================================
-   2. CABECERA
-================================= */
-
-header {
-    margin-bottom: 48px;
-}
-
-header h1 {
-    font-size: 36px;
-    margin: 0 0 8px;
-    letter-spacing: -1px;
-}
-
-header p {
-    color: #9297a1;
-    margin: 0;
-}
-
-
-/* =================================
-   3. CONTENIDO PRINCIPAL
-================================= */
-
-main {
-    max-width: 1200px;
-}
-
-section h2 {
-    font-size: 24px;
-    margin-bottom: 8px;
-}
-
-section p {
-    color: #9297a1;
-    line-height: 1.6;
-}
-
-
-/* =================================
-   4. FORMULARIO Y FILTROS
-================================= */
-
-.game-form {
-    display: flex;
-    gap: 8px;
-    margin: 24px 0 16px;
-}
-
-.game-form input {
-    flex: 1;
-    min-width: 0;
-    padding: 10px 12px;
-    font-size: 16px;
-    background-color: #1b1e25;
-    color: #f5f5f5;
-    border: 1px solid #2c303a;
-    border-radius: 6px;
+button,
+input,
+select {
+    font: inherit;
+    color: inherit;
 }
 
 button {
-    font: inherit;
     cursor: pointer;
-    padding: 10px 16px;
-    background-color: #1b1e25;
-    color: #f5f5f5;
-    border: 1px solid #2c303a;
-    border-radius: 6px;
 }
 
-button:hover {
-    border-color: #5b8cff;
+:focus-visible {
+    outline: 3px solid rgba(211, 53, 109, 0.45);
+    outline-offset: 2px;
 }
 
-.game-form button,
-.filters button.active {
-    background-color: #5b8cff;
-    border-color: #5b8cff;
-    color: #fff;
-}
-
-.filters {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 16px;
-}
-
-.filters button {
-    padding: 6px 12px;
-    font-size: 14px;
-}
-
-
-/* =================================
-   5. LISTADO DE JUEGOS
-================================= */
-
-.game-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-.game {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 12px 16px;
-    margin-bottom: 8px;
-    background-color: #1b1e25;
-    border: 1px solid #2c303a;
-    border-radius: 8px;
-}
-
-.game-played {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    cursor: pointer;
-    min-width: 0;
-}
-
-.game-played input {
-    width: 18px;
-    height: 18px;
-    accent-color: #5b8cff;
-}
-
-.game-title {
-    overflow-wrap: anywhere;
-}
-
-.game:not(.is-played) .game-title {
-    color: #9297a1;
-}
-
-.game-rating {
-    color: #9297a1;
-    font-size: 14px;
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
     white-space: nowrap;
 }
 
-.rating {
-    font-size: 14px;
-    padding: 4px;
-    background-color: #111318;
-    color: #f5f5f5;
-    border: 1px solid #2c303a;
-    border-radius: 4px;
-}
-
-.delete {
-    padding: 4px 8px;
-    background: none;
-    border-color: transparent;
-    color: #9297a1;
-}
-
-.delete:hover {
-    color: #ff6b6b;
-    border-color: #ff6b6b;
-}
-
-.empty {
-    color: #9297a1;
-    padding: 16px 0;
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding-left: 32px;
+    padding-right: 32px;
 }
 
 
 /* =================================
-   6. RESPONSIVE
+   3. BOTONES
 ================================= */
 
-@media (max-width: 600px) {
-    body {
-        padding: 24px;
+.btn {
+    height: 48px;
+    padding: 0 26px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 16px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform .18s var(--ease), box-shadow .2s var(--ease), background-color .2s, border-color .2s;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+.btn:active {
+    transform: scale(.96);
+}
+
+.btn-accent {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 6px 18px -8px var(--accent);
+}
+
+.btn-accent:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    box-shadow: 0 10px 24px -8px var(--accent);
+}
+
+.btn-accent svg {
+    transition: transform .3s var(--ease);
+}
+
+.btn-accent:hover svg {
+    transform: rotate(90deg);
+}
+
+.btn-ghost {
+    background: #fff;
+}
+
+.btn-ghost:hover {
+    background: var(--surface);
+}
+
+.icon-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    border: 0;
+    background: #f0f0f0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform .18s var(--ease), background-color .2s;
+}
+
+.icon-btn:hover {
+    background: #e6e6e6;
+}
+
+.icon-btn:active {
+    transform: scale(.9);
+}
+
+
+/* =================================
+   4. CABECERA
+================================= */
+
+.topbar {
+    border-bottom: 1px solid var(--line);
+}
+
+.topbar-inner {
+    padding-top: 20px;
+    padding-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.brand {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+}
+
+.brand-sub {
+    margin: 2px 0 0;
+    font-size: 15px;
+    color: var(--muted);
+}
+
+
+/* =================================
+   5. MENÚS DESPLEGABLES
+================================= */
+
+.menu-wrap {
+    position: relative;
+}
+
+.menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    min-width: 220px;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .18);
+    display: flex;
+    flex-direction: column;
+    transform-origin: top right;
+    animation: pop .18s var(--ease);
+}
+
+.menu[hidden] {
+    display: none;
+}
+
+.menu button {
+    height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    text-align: left;
+    font-size: 15px;
+    font-weight: 500;
+    transition: background-color .15s;
+}
+
+.menu button:hover {
+    background: var(--surface);
+}
+
+.menu .danger {
+    color: #b3261e;
+}
+
+
+/* =================================
+   6. SECCIONES
+================================= */
+
+.content {
+    padding-top: 40px;
+    padding-bottom: 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.section-title {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+}
+
+
+/* =================================
+   7. RESUMEN
+================================= */
+
+.summary {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-box);
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.stats {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 16px;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.stat dt {
+    font-size: 16px;
+    color: var(--muted);
+}
+
+.stat dd {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 500;
+    letter-spacing: -0.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.insights {
+    list-style: none;
+    margin: 0;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--line-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.insight {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 18px;
+}
+
+.insight-icon {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.insight-icon.is-gold {
+    background: var(--gold-soft);
+    color: var(--gold);
+}
+
+.insight-icon.is-accent {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+
+/* =================================
+   8. FILTROS
+================================= */
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.toolbar-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.select-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.select-pill select {
+    height: 48px;
+    padding: 0 44px 0 20px;
+    border-radius: 999px;
+    border: 1px solid #e0e0e0;
+    background: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.select-pill select:hover {
+    border-color: #bdbdbd;
+}
+
+.select-pill select.is-active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.select-pill svg {
+    position: absolute;
+    right: 18px;
+    pointer-events: none;
+}
+
+.search {
+    position: relative;
+    flex: 0 1 320px;
+    min-width: 220px;
+    display: flex;
+    align-items: center;
+}
+
+.search svg {
+    position: absolute;
+    left: 18px;
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.search input {
+    width: 100%;
+    height: 48px;
+    padding: 0 20px 0 46px;
+    border-radius: 999px;
+    border: 1px solid #e0e0e0;
+    background: var(--surface-2);
+    font-size: 16px;
+    transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+
+.search input:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+
+/* =================================
+   9. CARDS DE JUEGOS
+================================= */
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+.card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: #fff;
+    animation: card-in .4s var(--ease) backwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+    transition: transform .25s var(--ease), box-shadow .25s var(--ease), border-color .25s;
+}
+
+.card:hover {
+    transform: translateY(-4px);
+    border-color: #dcdcdc;
+    box-shadow: 0 18px 36px -18px rgba(0, 0, 0, .25);
+}
+
+.card-media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+    border-bottom: 1px solid #ececec;
+    background: var(--tint, #eceef1);
+}
+
+.card-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(var(--zoom, 1));
+    transition: transform .5s var(--ease);
+}
+
+.card:hover .card-media img {
+    transform: scale(calc(var(--zoom, 1) * 1.05));
+}
+
+.card-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 56px;
+    font-weight: 700;
+    color: rgba(0, 0, 0, .25);
+}
+
+.card-menu {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 5;
+}
+
+.card-menu .icon-btn {
+    width: 44px;
+    height: 44px;
+    background: rgba(255, 255, 255, .9);
+    backdrop-filter: blur(6px);
+    opacity: .92;
+}
+
+.card-menu .icon-btn:hover {
+    background: #fff;
+    opacity: 1;
+}
+
+.card-body {
+    padding: 16px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.card-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.card-platform {
+    margin: 0;
+    font-size: 16px;
+    color: var(--muted);
+}
+
+.card-rating {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 17px;
+}
+
+.card-rating svg {
+    color: var(--gold);
+    transition: transform .3s var(--ease);
+}
+
+.card:hover .card-rating svg {
+    transform: rotate(-12deg) scale(1.15);
+}
+
+.card-rating .score {
+    font-weight: 600;
+}
+
+.card-rating .detail {
+    color: var(--muted);
+}
+
+.card.is-updated .card-rating {
+    animation: bump .45s var(--ease);
+}
+
+/* Celda para añadir */
+.add-tile {
+    min-height: 280px;
+    border-radius: var(--radius-card);
+    border: 1.5px dashed var(--accent);
+    background: var(--accent-soft);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    animation: card-in .4s var(--ease) backwards;
+    animation-delay: calc(var(--i, 0) * 45ms);
+    transition: transform .25s var(--ease), background-color .25s;
+}
+
+.add-tile:hover {
+    transform: translateY(-4px);
+    background: rgba(211, 53, 109, 0.16);
+}
+
+.add-tile:active {
+    transform: scale(.97);
+}
+
+.add-tile span {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform .3s var(--ease);
+}
+
+.add-tile:hover span {
+    transform: rotate(90deg) scale(1.08);
+}
+
+.empty {
+    margin: 0;
+    padding: 32px 0;
+    text-align: center;
+    font-size: 17px;
+    color: var(--muted);
+}
+
+
+/* =================================
+   10. VENTANA AÑADIR / EDITAR
+================================= */
+
+.dialog {
+    width: min(520px, calc(100vw - 32px));
+    padding: 0;
+    border: 0;
+    border-radius: 24px;
+    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .35);
+}
+
+.dialog[open] {
+    animation: dialog-in .25s var(--ease);
+}
+
+.dialog::backdrop {
+    background: rgba(20, 20, 20, .35);
+    backdrop-filter: blur(2px);
+}
+
+.dialog-form {
+    padding: 24px 28px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.dialog-head h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.field span {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.field input,
+.field select {
+    height: 48px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid #e0e0e0;
+    background: var(--surface-2);
+    font-size: 16px;
+    transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+
+.field input:focus,
+.field select:focus {
+    outline: none;
+    background: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.field-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.switch input {
+    position: absolute;
+    opacity: 0;
+}
+
+.switch-track {
+    position: relative;
+    width: 46px;
+    height: 28px;
+    border-radius: 999px;
+    background: #d9d9d9;
+    transition: background-color .2s;
+}
+
+.switch-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+    transition: transform .25s var(--ease);
+}
+
+.switch input:checked + .switch-track {
+    background: var(--accent);
+}
+
+.switch input:checked + .switch-track::after {
+    transform: translateX(18px);
+}
+
+.switch input:focus-visible + .switch-track {
+    outline: 3px solid rgba(211, 53, 109, 0.45);
+    outline-offset: 2px;
+}
+
+.dialog-actions {
+    margin-top: 8px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+
+/* =================================
+   11. ANIMACIONES
+================================= */
+
+@keyframes card-in {
+    from { opacity: 0; transform: translateY(12px) scale(.98); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes pop {
+    from { opacity: 0; transform: scale(.92); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes dialog-in {
+    from { opacity: 0; transform: translateY(16px) scale(.97); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes bump {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+
+/* =================================
+   12. MÓVIL
+================================= */
+
+@media (max-width: 640px) {
+    .container {
+        padding-left: 16px;
+        padding-right: 16px;
     }
 
-    header h1 {
-        font-size: 30px;
+    .content {
+        padding-top: 28px;
+        gap: 36px;
+    }
+
+    .section-title {
+        font-size: 26px;
+    }
+
+    .summary {
+        padding: 22px 20px;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .insight {
+        font-size: 16px;
+    }
+
+    .search {
+        flex: 1 1 100%;
+    }
+
+    .dialog-form {
+        padding: 20px;
     }
 }

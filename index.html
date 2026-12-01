@@ -6,39 +6,129 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>GameLog | Mi biblioteca de videojuegos</title>
+    <meta name="description" content="GameLog: tu biblioteca personal de videojuegos.">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
 
-    <header>
-        <h1>GameLog</h1>
-        <p>Mi biblioteca personal de videojuegos</p>
-    </header>
-
-    <main>
-        <section>
-            <h2>Mi colección</h2>
-            <p id="stats"></p>
-
-            <!-- Añadir juego -->
-            <form id="game-form" class="game-form">
-                <input id="game-title" type="text" placeholder="Nombre del juego" autocomplete="off" required>
-                <button type="submit">Añadir</button>
-            </form>
-
-            <!-- Filtros -->
-            <div class="filters">
-                <button type="button" data-filter="all" class="active">Todos</button>
-                <button type="button" data-filter="played">Jugados</button>
-                <button type="button" data-filter="pending">Pendientes</button>
+    <!-- Cabecera -->
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div>
+                <h1 class="brand">GameLog</h1>
+                <p class="brand-sub">Mi biblioteca de videojuegos</p>
             </div>
 
-            <!-- Listado -->
-            <ul id="game-list" class="game-list"></ul>
+            <div class="menu-wrap">
+                <button type="button" class="icon-btn" id="app-menu-button" aria-label="Más opciones" aria-haspopup="true" aria-expanded="false">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                </button>
+                <div class="menu" id="app-menu" role="menu" hidden>
+                    <button type="button" role="menuitem" data-app-action="export">Exportar colección</button>
+                    <button type="button" role="menuitem" data-app-action="clear" class="danger">Borrar colección</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container content">
+
+        <!-- Resumen -->
+        <section class="section" aria-labelledby="summary-title">
+            <h2 class="section-title" id="summary-title">Resumen</h2>
+
+            <div class="summary">
+                <dl class="stats" id="stats"></dl>
+                <ul class="insights" id="insights"></ul>
+            </div>
+        </section>
+
+        <!-- Colección -->
+        <section class="section" aria-labelledby="collection-title">
+            <div class="section-head">
+                <h2 class="section-title" id="collection-title">Mi colección</h2>
+                <button type="button" class="btn btn-accent" data-open-add>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Añadir juego
+                </button>
+            </div>
+
+            <!-- Filtros -->
+            <div class="toolbar">
+                <div class="toolbar-group">
+                    <label class="select-pill">
+                        <span class="sr-only">Estado</span>
+                        <select id="filter-status"></select>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </label>
+                    <label class="select-pill">
+                        <span class="sr-only">Plataforma</span>
+                        <select id="filter-platform"></select>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </label>
+                </div>
+
+                <label class="search">
+                    <span class="sr-only">Buscar juego</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <input type="search" id="search" placeholder="Buscar en mi colección" autocomplete="off">
+                </label>
+            </div>
+
+            <!-- Listado de cards -->
+            <p class="empty" id="empty" hidden>No hay juegos que coincidan con estos filtros.</p>
+            <div class="grid" id="game-grid"></div>
         </section>
     </main>
+
+    <!-- Ventana para añadir / editar juego -->
+    <dialog class="dialog" id="game-dialog" aria-labelledby="dialog-title">
+        <form class="dialog-form" id="game-form" method="dialog">
+            <div class="dialog-head">
+                <h2 id="dialog-title">Añadir juego</h2>
+                <button type="button" class="icon-btn" data-close-dialog aria-label="Cerrar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+
+            <label class="field">
+                <span>Nombre del juego</span>
+                <input type="text" id="field-title" required autocomplete="off" placeholder="Ej. Hollow Knight">
+            </label>
+
+            <div class="field-row">
+                <label class="field">
+                    <span>Plataforma</span>
+                    <select id="field-platform"></select>
+                </label>
+                <label class="field">
+                    <span>Nota</span>
+                    <select id="field-rating"></select>
+                </label>
+            </div>
+
+            <label class="field">
+                <span>Imagen (URL, opcional)</span>
+                <input type="url" id="field-image" placeholder="https://…" autocomplete="off">
+            </label>
+
+            <label class="switch">
+                <input type="checkbox" id="field-played">
+                <span class="switch-track" aria-hidden="true"></span>
+                <span>Ya lo he jugado</span>
+            </label>
+
+            <div class="dialog-actions">
+                <button type="button" class="btn btn-ghost" data-close-dialog>Cancelar</button>
+                <button type="submit" class="btn btn-accent" id="dialog-submit">Añadir</button>
+            </div>
+        </form>
+    </dialog>
 
     <script src="app.js"></script>
 
