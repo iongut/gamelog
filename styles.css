@@ -15,7 +15,11 @@
     --accent-hover: #bf2b60;
     --accent-soft: rgba(211, 53, 109, 0.1);
     --gold: #b8860b;            /* estrellas */
-    --gold-soft: #f8efd6;
+
+    --control-border: #e0e0e0;     /* borde de botones, selectores y campos */
+    --control-border-hover: #bdbdbd;
+    --control-height: 48px;
+    --focus-ring: 0 0 0 3px var(--accent-soft);
 
     --radius-card: 20px;
     --radius-box: 22px;
@@ -77,10 +81,10 @@ button {
 ================================= */
 
 .btn {
-    height: 48px;
+    height: var(--control-height);
     padding: 0 26px;
     border-radius: 999px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--control-border);
     background: var(--surface);
     font-size: 16px;
     font-weight: 600;
@@ -126,11 +130,12 @@ button {
 
 .btn-ghost:hover {
     background: var(--surface);
+    border-color: var(--control-border-hover);
 }
 
 .icon-btn {
-    width: 48px;
-    height: 48px;
+    width: var(--control-height);
+    height: var(--control-height);
     border-radius: 999px;
     border: 0;
     background: #f0f0f0;
@@ -304,44 +309,6 @@ button {
     font-variant-numeric: tabular-nums;
 }
 
-.insights {
-    list-style: none;
-    margin: 0;
-    padding: 20px 0 0;
-    border-top: 1px solid var(--line-soft);
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.insight {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    font-size: 18px;
-}
-
-.insight-icon {
-    flex: 0 0 auto;
-    width: 44px;
-    height: 44px;
-    border-radius: 999px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.insight-icon.is-gold {
-    background: var(--gold-soft);
-    color: var(--gold);
-}
-
-.insight-icon.is-accent {
-    background: var(--accent-soft);
-    color: var(--accent);
-}
-
-
 /* =================================
    8. FILTROS
 ================================= */
@@ -360,41 +327,6 @@ button {
     flex-wrap: wrap;
 }
 
-.select-pill {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-}
-
-.select-pill select {
-    height: 48px;
-    padding: 0 44px 0 20px;
-    border-radius: 999px;
-    border: 1px solid #e0e0e0;
-    background: #fff;
-    font-size: 16px;
-    font-weight: 600;
-    appearance: none;
-    -webkit-appearance: none;
-    cursor: pointer;
-    transition: border-color .2s, box-shadow .2s;
-}
-
-.select-pill select:hover {
-    border-color: #bdbdbd;
-}
-
-.select-pill select.is-active {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.select-pill svg {
-    position: absolute;
-    right: 18px;
-    pointer-events: none;
-}
-
 .search {
     position: relative;
     flex: 0 1 320px;
@@ -403,29 +335,80 @@ button {
     align-items: center;
 }
 
-.search svg {
+
+/* =================================
+   8b. CONTROLES COMPARTIDOS
+   Los mismos selectores y campos se usan en los
+   filtros y en la ventana de añadir / editar.
+================================= */
+
+.control {
+    width: 100%;
+    height: var(--control-height);
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid var(--control-border);
+    background: #fff;
+    font-size: 16px;
+    font-weight: 500;
+    transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+
+.control:hover {
+    border-color: var(--control-border-hover);
+}
+
+.control:focus,
+.control.is-active {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
+.control::placeholder {
+    color: var(--muted);
+}
+
+/* Campos de texto: fondo gris suave que pasa a blanco al escribir */
+input.control {
+    background: var(--surface-2);
+}
+
+input.control:focus {
+    background: #fff;
+}
+
+/* Selector con flecha propia */
+.select-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.select-pill select {
+    padding-right: 44px;
+    font-weight: 600;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+}
+
+.select-pill svg {
+    position: absolute;
+    right: 18px;
+    pointer-events: none;
+}
+
+/* Campo con icono a la izquierda (buscador) */
+.has-icon svg {
     position: absolute;
     left: 18px;
     color: var(--muted);
     pointer-events: none;
 }
 
-.search input {
-    width: 100%;
-    height: 48px;
-    padding: 0 20px 0 46px;
-    border-radius: 999px;
-    border: 1px solid #e0e0e0;
-    background: var(--surface-2);
-    font-size: 16px;
-    transition: border-color .2s, background-color .2s, box-shadow .2s;
-}
-
-.search input:focus {
-    outline: none;
-    background: #fff;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+.has-icon input {
+    padding-left: 46px;
 }
 
 
@@ -622,7 +605,7 @@ button {
     width: min(520px, calc(100vw - 32px));
     padding: 0;
     border: 0;
-    border-radius: 24px;
+    border-radius: var(--radius-box);
     box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .35);
 }
 
@@ -655,41 +638,29 @@ button {
 }
 
 .field {
-    flex: 1;
     display: flex;
     flex-direction: column;
     gap: 6px;
 }
 
-.field span {
+.field-label {
     font-size: 14px;
     font-weight: 600;
     color: var(--muted);
 }
 
-.field input,
-.field select {
-    height: 48px;
-    padding: 0 16px;
-    border-radius: 14px;
-    border: 1px solid #e0e0e0;
-    background: var(--surface-2);
-    font-size: 16px;
-    transition: border-color .2s, background-color .2s, box-shadow .2s;
-}
-
-.field input:focus,
-.field select:focus {
-    outline: none;
-    background: #fff;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+.field .select-pill {
+    display: flex;
 }
 
 .field-row {
     display: flex;
     gap: 12px;
     flex-wrap: wrap;
+}
+
+.field-row .field {
+    flex: 1 1 180px;
 }
 
 .switch {
@@ -738,8 +709,7 @@ button {
 }
 
 .switch input:focus-visible + .switch-track {
-    outline: 3px solid rgba(211, 53, 109, 0.45);
-    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
 }
 
 .dialog-actions {
@@ -810,10 +780,6 @@ button {
 
     .stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .insight {
-        font-size: 16px;
     }
 
     .search {

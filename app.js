@@ -91,7 +91,6 @@ function saveGames() {
 const grid = document.getElementById("game-grid");
 const emptyMessage = document.getElementById("empty");
 const statsList = document.getElementById("stats");
-const insightsList = document.getElementById("insights");
 
 const statusSelect = document.getElementById("filter-status");
 const platformSelect = document.getElementById("filter-platform");
@@ -168,7 +167,6 @@ function getVisibleGames() {
 ================================= */
 
 const STAR_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
-const CLOCK_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const DOTS_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 const PLUS_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
@@ -209,40 +207,6 @@ function renderStats() {
 
         wrapper.append(dt, dd);
         statsList.appendChild(wrapper);
-    });
-}
-
-function renderInsights() {
-    const rated = games.filter(g => g.rating !== null);
-    const pending = games.filter(g => !g.played);
-
-    let bestText = "Aún no has puntuado ningún juego";
-    if (rated.length) {
-        const best = rated.reduce((a, b) => (b.rating > a.rating ? b : a));
-        bestText = `${best.title} es tu mejor valorado, con un ${best.rating}`;
-    }
-
-    let pendingText = "No tienes juegos pendientes";
-    if (pending.length === 1) pendingText = `${pending[0].title} es tu único juego pendiente`;
-    if (pending.length > 1) pendingText = `Tienes ${pending.length} juegos pendientes`;
-
-    insightsList.innerHTML = "";
-    [
-        { icon: STAR_ICON, className: "is-gold", text: bestText },
-        { icon: CLOCK_ICON, className: "is-accent", text: pendingText }
-    ].forEach(item => {
-        const li = document.createElement("li");
-        li.className = "insight";
-
-        const icon = document.createElement("span");
-        icon.className = `insight-icon ${item.className}`;
-        icon.innerHTML = item.icon;
-
-        const text = document.createElement("span");
-        text.textContent = item.text;
-
-        li.append(icon, text);
-        insightsList.appendChild(li);
     });
 }
 
@@ -395,7 +359,6 @@ function createAddTile(index) {
 // updatedId: juego recién modificado, para animar su nota
 function render(updatedId = null) {
     renderStats();
-    renderInsights();
     renderFilterOptions();
 
     const visible = getVisibleGames();

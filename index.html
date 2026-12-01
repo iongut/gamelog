@@ -44,7 +44,6 @@
 
             <div class="summary">
                 <dl class="stats" id="stats"></dl>
-                <ul class="insights" id="insights"></ul>
             </div>
         </section>
 
@@ -63,20 +62,20 @@
                 <div class="toolbar-group">
                     <label class="select-pill">
                         <span class="sr-only">Estado</span>
-                        <select id="filter-status"></select>
+                        <select class="control" id="filter-status"></select>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                     </label>
                     <label class="select-pill">
                         <span class="sr-only">Plataforma</span>
-                        <select id="filter-platform"></select>
+                        <select class="control" id="filter-platform"></select>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                     </label>
                 </div>
 
-                <label class="search">
+                <label class="search has-icon">
                     <span class="sr-only">Buscar juego</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-                    <input type="search" id="search" placeholder="Buscar en mi colección" autocomplete="off">
+                    <input class="control" type="search" id="search" placeholder="Buscar en mi colección" autocomplete="off">
                 </label>
             </div>
 
@@ -97,24 +96,30 @@
             </div>
 
             <label class="field">
-                <span>Nombre del juego</span>
-                <input type="text" id="field-title" required autocomplete="off" placeholder="Ej. Hollow Knight">
+                <span class="field-label">Nombre del juego</span>
+                <input class="control" type="text" id="field-title" required autocomplete="off" placeholder="Ej. Hollow Knight">
             </label>
 
             <div class="field-row">
                 <label class="field">
-                    <span>Plataforma</span>
-                    <select id="field-platform"></select>
+                    <span class="field-label">Plataforma</span>
+                    <span class="select-pill">
+                        <select class="control" id="field-platform"></select>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </span>
                 </label>
                 <label class="field">
-                    <span>Nota</span>
-                    <select id="field-rating"></select>
+                    <span class="field-label">Nota</span>
+                    <span class="select-pill">
+                        <select class="control" id="field-rating"></select>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </span>
                 </label>
             </div>
 
             <label class="field">
-                <span>Imagen (URL, opcional)</span>
-                <input type="url" id="field-image" placeholder="https://…" autocomplete="off">
+                <span class="field-label">Imagen (URL, opcional)</span>
+                <input class="control" type="url" id="field-image" placeholder="https://…" autocomplete="off">
             </label>
 
             <label class="switch">
