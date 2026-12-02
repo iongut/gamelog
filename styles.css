@@ -58,7 +58,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
     font: inherit;
     color: inherit;
 }
@@ -474,7 +475,7 @@ button {
 }
 
 .popover[hidden],
-.popover .field[hidden] {
+.field[hidden] {
     display: none;
 }
 
@@ -1183,10 +1184,202 @@ input.control:focus {
     pointer-events: none;
 }
 
-.status-desc {
+/* Aviso en juegos pendientes y bloque de puntuación y notas */
+.pending-hint {
+    margin: 4px 0 0;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--surface-2);
+    font-size: 14px;
+    line-height: 1.5;
+    color: #5c5c5c;
+}
+
+.panel-rated {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.panel-rated[hidden],
+.pending-hint[hidden],
+.notes-empty[hidden] {
+    display: none;
+}
+
+.is-entering {
+    animation: note-in .35s var(--ease);
+}
+
+/* Notas */
+.notes {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.notes-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.notes-title {
     margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.notes-count {
     font-size: 14px;
     color: var(--muted);
+}
+
+.note-compose {
+    border: 1px solid var(--control-border);
+    border-radius: 24px;
+    background: var(--surface-2);
+    overflow: hidden;
+    transition: border-color .2s, box-shadow .2s, background-color .2s;
+}
+
+.note-compose:hover {
+    border-color: var(--control-border-hover);
+}
+
+.note-compose.is-open {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+    background: #fff;
+}
+
+.note-input {
+    display: block;
+    width: 100%;
+    height: 48px;
+    padding: 13px 16px;
+    box-sizing: border-box;
+    border: 0;
+    background: transparent;
+    resize: none;
+    font-size: 15px;
+    line-height: 1.5;
+    outline: none;
+    transition: height .25s var(--ease);
+}
+
+.note-compose.is-open .note-input {
+    height: 104px;
+}
+
+/* El botón aparece al escribir */
+.note-actions {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows .25s var(--ease), opacity .2s;
+}
+
+.note-compose.has-text .note-actions {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.note-actions-inner {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.note-actions .btn {
+    margin: 0 8px 8px;
+}
+
+.notes-empty {
+    margin: 0;
+    padding: 16px;
+    border-radius: 16px;
+    background: var(--surface-2);
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #5c5c5c;
+}
+
+.notes-empty svg {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: #8a8a8a;
+}
+
+.notes-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.note {
+    padding: 14px 16px 16px;
+    border: 1px solid #ececec;
+    border-radius: 16px;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.note.is-new {
+    animation: note-in .4s var(--ease);
+}
+
+.note-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.note-date {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.note-delete {
+    width: 36px;
+    height: 36px;
+    margin: -8px -10px -8px 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #8a8a8a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color .2s, color .2s;
+}
+
+.note-delete:hover {
+    background: #fdecea;
+    color: #b3261e;
+}
+
+.note-text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
 }
 
 .dialog-actions {
@@ -1568,6 +1761,11 @@ body.panel-open {
 
 @keyframes dialog-in {
     from { opacity: 0; transform: translateY(16px) scale(.97); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes note-in {
+    from { opacity: 0; transform: translateY(-10px) scale(.98); }
     to   { opacity: 1; transform: none; }
 }
 

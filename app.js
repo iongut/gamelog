@@ -47,7 +47,8 @@ const UPLOAD_HEIGHT = 540;
 
 // Cada juego tiene esta forma:
 // { id, title, platform, status ("pending" | "playing" | "finished" | "dropped"), rating (1-10 | null),
-//   image: ruta de images/ | imagen subida (data URL) | "" }
+//   image: ruta de images/ | imagen subida (data URL) | "",
+//   notes: [{ id, date (ISO), text }] — las más recientes primero }
 let games = loadGames();
 
 // Preferencias que se recuerdan en el navegador
@@ -659,7 +660,11 @@ updateTopbarShadow();
 function buildStatusControl(container, onChange) {
     const select = document.createElement("select");
     select.className = "control";
-    select.setAttribute("aria-labelledby", container.dataset.labelledby);
+    if (container.dataset.labelledby) {
+        select.setAttribute("aria-labelledby", container.dataset.labelledby);
+    } else {
+        select.setAttribute("aria-label", container.dataset.label);
+    }
     STATUS_ORDER.forEach(key => select.add(new Option(STATUSES[key].label, key)));
 
     // Icono del estado elegido, a la izquierda, con su color
@@ -684,7 +689,12 @@ function buildStatusControl(container, onChange) {
     return { set, get: () => select.value };
 }
 
-dialogStatus = buildStatusControl(fieldStatus);
+dialogStatus = buildStatusControl(fieldStatus, () => updateDialogRating());
+
+// La nota solo se muestra si el juego no está pendiente
+function updateDialogRating() {
+    fieldRating.closest(".field").hidden = dialogStatus.get() === "pending";
+}
 
 
 /* =================================
@@ -713,6 +723,7 @@ function openDialog(id = null) {
     fieldTitle.value = game ? game.title : "";
     setUploadImage(game ? game.image : "");
     dialogStatus.set(game ? game.status : "pending");
+    updateDialogRating();
     fieldRating.value = game && game.rating !== null ? game.rating : "";
 
     // Si la plataforma guardada no está en la lista, la añadimos
@@ -736,7 +747,8 @@ form.addEventListener("submit", event => {
     const data = {
         title,
         platform: fieldPlatform.value,
-        rating: fieldRating.value === "" ? null : Number(fieldRating.value),
+        // Un juego pendiente todavía no se puede puntuar
+        rating: dialogStatus.get() === "pending" || fieldRating.value === "" ? null : Number(fieldRating.value),
         status: dialogStatus.get(),
         image
     };
@@ -939,11 +951,25 @@ const panelFile = document.getElementById("panel-file");
 const panelUploadText = document.getElementById("panel-upload-text");
 const panelTitle = document.getElementById("panel-title");
 const panelPlatform = document.getElementById("panel-platform");
-const panelStatusDesc = document.getElementById("panel-status-desc");
+const panelPendingHint = document.getElementById("panel-pending-hint");
+const panelRated = document.getElementById("panel-rated");
 const panelStatus = buildStatusControl(document.getElementById("panel-status"), key => {
     draft.status = key;
-    panelStatusDesc.textContent = STATUSES[key].desc;
+    updatePanelRated(true);
 });
+
+const notesCount = document.getElementById("notes-count");
+const notesEmpty = document.getElementById("notes-empty");
+const notesList = document.getElementById("notes-list");
+const noteCompose = document.getElementById("note-compose");
+const noteInput = document.getElementById("note-input");
+const noteAdd = document.getElementById("note-add");
+
+const NOTE_DATE = new Intl.DateTimeFormat("es-ES", {
+    day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+});
+const CALENDAR_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+const TRASH_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 const panelDelete = document.getElementById("panel-delete");
 
 const ratingBox = document.getElementById("rating");
@@ -1051,8 +1077,11 @@ function openPanel(id) {
 
     panelForm.reset();
     panelTitle.value = draft.title;
+    draft.notes = [...(game.notes || [])];
     panelStatus.set(draft.status);
-    panelStatusDesc.textContent = STATUSES[draft.status].desc;
+    updatePanelRated(false);
+    resetNoteCompose();
+    renderNotes();
 
     panelPlatform.innerHTML = "";
     PLATFORMS.forEach(p => panelPlatform.add(new Option(p, p)));
@@ -1149,6 +1178,110 @@ panelMedia.addEventListener("drop", async event => {
     draft.image = await resizeImage(file);
     renderPanelImage();
 });
+
+// Pendiente: solo el estado. El resto: puntuación y notas.
+// (Si un juego vuelve a Pendiente, su nota y sus notas se ocultan, no se borran.)
+function updatePanelRated(animate) {
+    const canRate = draft.status !== "pending";
+    panelRated.hidden = !canRate;
+    panelPendingHint.hidden = canRate;
+    const shown = canRate ? panelRated : panelPendingHint;
+    shown.classList.remove("is-entering");
+    if (animate) {
+        void shown.offsetWidth;   // reinicia la animación
+        shown.classList.add("is-entering");
+    }
+}
+
+function renderNotes(newId = null) {
+    const notes = draft.notes;
+    notesCount.textContent = notes.length === 0 ? "" : notes.length === 1 ? "1 nota" : `${notes.length} notas`;
+    notesEmpty.hidden = notes.length > 0;
+
+    notesList.innerHTML = "";
+    notes.forEach(note => {
+        const item = document.createElement("li");
+        item.className = "note" + (note.id === newId ? " is-new" : "");
+
+        const head = document.createElement("div");
+        head.className = "note-head";
+
+        const date = document.createElement("time");
+        date.className = "note-date";
+        date.dateTime = note.date;
+        date.innerHTML = CALENDAR_ICON;
+        const label = NOTE_DATE.format(new Date(note.date));
+        date.append(label);
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "note-delete";
+        remove.setAttribute("aria-label", `Eliminar la nota del ${label}`);
+        remove.innerHTML = TRASH_ICON;
+        remove.addEventListener("click", () => deleteNote(note.id));
+
+        const text = document.createElement("p");
+        text.className = "note-text";
+        text.textContent = note.text;
+
+        head.append(date, remove);
+        item.append(head, text);
+        notesList.appendChild(item);
+    });
+}
+
+// Las notas se guardan al momento, sin esperar a "Guardar"
+function addNote() {
+    const text = noteInput.value.trim();
+    if (!text) return;
+
+    const note = { id: Date.now(), date: new Date().toISOString(), text };
+    const game = findGame(panelGameId);
+    game.notes = [note, ...(game.notes || [])];
+    draft.notes = [note, ...draft.notes];
+    saveGames();
+
+    noteInput.value = "";
+    updateNoteCompose();
+    renderNotes(note.id);
+    noteInput.focus();
+}
+
+function deleteNote(id) {
+    if (!confirm("¿Eliminar esta nota?")) return;
+
+    const game = findGame(panelGameId);
+    game.notes = (game.notes || []).filter(n => n.id !== id);
+    draft.notes = draft.notes.filter(n => n.id !== id);
+    saveGames();
+    renderNotes();
+}
+
+// La caja se abre al pulsarla y el botón aparece al escribir
+function updateNoteCompose() {
+    const hasText = noteInput.value.trim() !== "";
+    noteCompose.classList.toggle("is-open", document.activeElement === noteInput || noteInput.value !== "");
+    noteCompose.classList.toggle("has-text", hasText);
+    noteAdd.tabIndex = hasText ? 0 : -1;
+}
+
+function resetNoteCompose() {
+    noteInput.value = "";
+    noteCompose.classList.remove("is-open", "has-text");
+    noteAdd.tabIndex = -1;
+}
+
+noteInput.addEventListener("focus", updateNoteCompose);
+noteInput.addEventListener("input", updateNoteCompose);
+noteInput.addEventListener("blur", () => setTimeout(updateNoteCompose, 0));
+noteInput.addEventListener("keydown", event => {
+    // Ctrl/⌘ + Enter añade la nota
+    if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        addNote();
+    }
+});
+noteAdd.addEventListener("click", addNote);
 
 panelForm.addEventListener("submit", event => {
     event.preventDefault();

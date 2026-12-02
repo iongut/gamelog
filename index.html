@@ -176,40 +176,66 @@
                 <input class="panel-title" type="text" id="panel-title" required autocomplete="off">
             </label>
 
-            <label class="field">
-                <span class="field-label">Plataforma</span>
-                <span class="select-pill">
-                    <select class="control" id="panel-platform"></select>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-                </span>
-            </label>
+            <span class="select-pill">
+                <select class="control" id="panel-platform" aria-label="Plataforma"></select>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
 
             <hr class="panel-divider">
 
-            <!-- Puntuación: se ve la nota y, al pasar por encima o pulsarla, aparece la barra -->
-            <div class="rating" id="rating">
-                <span class="field-label" id="rating-label">Puntuación</span>
-                <button type="button" class="rating-value" id="rating-value" aria-expanded="false" aria-controls="rating-bar">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
-                    <span class="rating-number" id="rating-number"></span>
-                    <span class="rating-suffix" id="rating-suffix">/10</span>
-                    <span class="rating-edit">
-                        <span class="rating-edit-icon" id="rating-edit-icon"></span>
-                        <span id="rating-edit-text">Cambiar</span>
-                    </span>
-                </button>
-                <div class="rating-collapse" id="rating-bar">
-                    <div class="rating-collapse-inner">
-                        <div class="rating-bar" id="rating-segments" role="radiogroup" aria-labelledby="rating-label"></div>
-                        <div class="rating-scale" aria-hidden="true"><span>1</span><span>10</span></div>
-                    </div>
-                </div>
+            <!-- Primero el estado: la puntuación y las notas dependen de él -->
+            <div class="field">
+                <span class="select-pill status-select" id="panel-status" data-label="Estado"></span>
+                <p class="pending-hint" id="panel-pending-hint" hidden>Cuando empieces a jugarlo podrás puntuarlo y añadir notas.</p>
             </div>
 
-            <div class="field">
-                <span class="field-label" id="panel-status-label">Estado</span>
-                <span class="select-pill status-select" id="panel-status" data-labelledby="panel-status-label"></span>
-                <p class="status-desc" id="panel-status-desc"></p>
+            <!-- Solo en juegos Jugando, Terminados o A medias -->
+            <div class="panel-rated" id="panel-rated">
+                <!-- Puntuación: se ve la nota y, al pulsarla, aparece la barra -->
+                <div class="rating" id="rating">
+                    <span class="field-label" id="rating-label">Puntuación</span>
+                    <button type="button" class="rating-value" id="rating-value" aria-expanded="false" aria-controls="rating-bar">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>
+                        <span class="rating-number" id="rating-number"></span>
+                        <span class="rating-suffix" id="rating-suffix">/10</span>
+                        <span class="rating-edit">
+                            <span class="rating-edit-icon" id="rating-edit-icon"></span>
+                            <span id="rating-edit-text">Cambiar</span>
+                        </span>
+                    </button>
+                    <div class="rating-collapse" id="rating-bar">
+                        <div class="rating-collapse-inner">
+                            <div class="rating-bar" id="rating-segments" role="radiogroup" aria-labelledby="rating-label"></div>
+                            <div class="rating-scale" aria-hidden="true"><span>1</span><span>10</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="panel-divider">
+
+                <!-- Notas de la partida, con la fecha en que se escriben -->
+                <section class="notes" aria-labelledby="notes-title">
+                    <div class="notes-head">
+                        <h3 class="notes-title" id="notes-title">Notas</h3>
+                        <span class="notes-count" id="notes-count"></span>
+                    </div>
+                    <div class="note-compose" id="note-compose">
+                        <textarea class="note-input" id="note-input" rows="1" placeholder="Escribe una nota sobre tu partida…" aria-label="Nueva nota"></textarea>
+                        <div class="note-actions">
+                            <div class="note-actions-inner">
+                                <button type="button" class="btn btn-accent btn-sm" id="note-add" tabindex="-1">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                                    Añadir nota
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="notes-empty" id="notes-empty">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>
+                        Aún no hay notas. Apunta lo que vayas pensando mientras juegas o tus impresiones al terminarlo.
+                    </p>
+                    <ol class="notes-list" id="notes-list"></ol>
+                </section>
             </div>
         </form>
 
