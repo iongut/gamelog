@@ -866,16 +866,16 @@ body.panel-open {
     position: fixed;
     top: 0;
     bottom: 0;
-    left: 0;
+    right: 0;
     z-index: 41;
     width: min(480px, 100vw);
     background: #fff;
-    border-radius: 0 var(--radius-box) var(--radius-box) 0;
-    box-shadow: 30px 0 60px -20px rgba(0, 0, 0, .35);
+    border-radius: var(--radius-box) 0 0 var(--radius-box);
+    box-shadow: -30px 0 60px -20px rgba(0, 0, 0, .35);
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    transform: translateX(-105%);
+    transform: translateX(105%);
     visibility: hidden;
     transition: transform .35s var(--ease), visibility 0s .35s;
 }
