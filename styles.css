@@ -705,7 +705,7 @@ input.control:focus {
     cursor: pointer;
 }
 
-.select-pill svg {
+.select-pill > svg {
     position: absolute;
     right: 18px;
     pointer-events: none;
@@ -1166,56 +1166,21 @@ input.control:focus {
     flex: 1 1 180px;
 }
 
-/* Selector de estado (control segmentado) */
-.status-control {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-    padding: 4px;
-    border-radius: 999px;
-    background: var(--surface);
+/* Selector de estado: desplegable con el icono del estado a la izquierda */
+.status-select {
+    display: flex;
 }
 
-.status-option {
-    height: 44px;
-    padding: 0 6px;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--muted);
-    font-size: 15px;
-    font-weight: 600;
+.status-select select {
+    padding-left: 46px;
+}
+
+.status-select-icon {
+    position: absolute;
+    left: 18px;
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    white-space: nowrap;
-    transition: background-color .2s, color .2s, box-shadow .2s, transform .18s var(--ease);
-}
-
-.status-option svg {
-    flex: 0 0 auto;
-    color: #8a8a8a;
-    transition: color .2s;
-}
-
-.status-option:hover {
-    color: var(--text);
-}
-
-.status-option:active {
-    transform: scale(.96);
-}
-
-.status-option.is-selected {
-    background: #fff;
-    color: var(--text);
-    font-weight: 700;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, .12), 0 4px 12px -4px rgba(0, 0, 0, .12);
-}
-
-.status-option.is-selected svg {
     color: var(--tone);
+    pointer-events: none;
 }
 
 .status-desc {
@@ -1675,12 +1640,6 @@ body.panel-open {
     .row-menu {
         grid-column: 3;
         grid-row: 1;
-    }
-
-    /* Con cuatro estados no caben en una fila: dos por fila */
-    .status-control {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        border-radius: 26px;
     }
 
 

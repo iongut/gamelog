@@ -84,7 +84,8 @@ const filters = {
 };
 
 const RATING_FILTERS = [0, 7, 8, 9];
-const PLAYED_STATUSES = ["playing", "finished", "dropped"];
+// En Jugados se filtra entre terminados y a medias; "Jugando" se ve siempre aparte
+const PLAYED_STATUSES = ["finished", "dropped"];
 
 // Juego que se está editando (null = añadiendo uno nuevo)
 let editingId = null;
@@ -231,8 +232,9 @@ function deleteGame(id) {
    5. FILTRAR
 ================================= */
 
+// Pestaña a la que pertenece un juego ("Jugando" se muestra en las dos)
 function isPlayed(game) {
-    return game.status !== "pending";
+    return game.status === "finished" || game.status === "dropped";
 }
 
 function activeFilterCount() {
@@ -241,16 +243,24 @@ function activeFilterCount() {
         + (filters.tab === "played" && filters.status !== "all" ? 1 : 0);
 }
 
-// Juegos de la pestaña actual que pasan los filtros y la búsqueda
-function getVisibleGames() {
+function passesFilters(game) {
     const query = filters.query.trim().toLowerCase();
+    return (filters.platform === "all" || game.platform === filters.platform)
+        && (!filters.minRating || (game.rating !== null && game.rating >= filters.minRating))
+        && (!query || game.title.toLowerCase().includes(query));
+}
 
+// Lo que estás jugando: visible en las dos pestañas
+function getPlayingGames() {
+    return games.filter(g => g.status === "playing" && passesFilters(g));
+}
+
+// Juegos de la pestaña actual (sin los de "Jugando") que pasan los filtros
+function getVisibleGames() {
     return games
-        .filter(g => (filters.tab === "played" ? isPlayed(g) : !isPlayed(g)))
-        .filter(g => filters.platform === "all" || g.platform === filters.platform)
-        .filter(g => !filters.minRating || (g.rating !== null && g.rating >= filters.minRating))
+        .filter(g => (filters.tab === "played" ? isPlayed(g) : g.status === "pending"))
         .filter(g => filters.tab !== "played" || filters.status === "all" || g.status === filters.status)
-        .filter(g => !query || g.title.toLowerCase().includes(query));
+        .filter(passesFilters);
 }
 
 
@@ -274,9 +284,8 @@ function countStatus(key) {
 
 // Pestañas, filtros, vista y contadores
 function renderControls() {
-    const pending = countStatus("pending");
-    countPending.textContent = pending;
-    countPlayed.textContent = games.length - pending;
+    countPending.textContent = countStatus("pending");
+    countPlayed.textContent = countStatus("finished") + countStatus("dropped");
 
     tabButtons.forEach(button => {
         const on = button.dataset.tab === filters.tab;
@@ -318,7 +327,7 @@ function renderControls() {
     filtersCount.textContent = active;
     filtersButton.classList.toggle("is-active", active > 0);
 
-    const visible = getVisibleGames().length;
+    const visible = getVisibleGames().length + getPlayingGames().length;
     filtersDone.textContent = `Ver ${visible} ${visible === 1 ? "juego" : "juegos"}`;
 }
 
@@ -569,32 +578,28 @@ function render(updatedId = null) {
     renderControls();
 
     const visible = getVisibleGames();
+    const playing = getPlayingGames();
+    const narrowed = filters.query.trim() !== "" || activeFilterCount() > 0;
     const groups = [];
 
-    if (filters.tab === "played") {
-        // Lo que estás jugando va siempre primero
-        const playing = visible.filter(g => g.status === "playing");
-        const rest = visible.filter(g => g.status !== "playing");
-        const showPlaying = filters.status === "all" || filters.status === "playing";
-        const narrowed = filters.query.trim() !== "" || activeFilterCount() > 0;
-
-        if (showPlaying && (playing.length || !narrowed)) {
-            groups.push({ title: "Jugando ahora", icon: "playing", tone: "playing", items: playing, hint: true });
-        }
-        if (rest.length) {
-            groups.push({ title: "Terminados y a medias", items: rest });
-        }
-    } else if (visible.length) {
-        groups.push({ items: visible });
+    // "Jugando ahora" va siempre primero, en Pendientes y en Jugados
+    if (playing.length || !narrowed) {
+        groups.push({ title: "Jugando ahora", icon: "playing", tone: "playing", items: playing, hint: true });
+    }
+    if (visible.length) {
+        groups.push({ title: filters.tab === "played" ? "Terminados y a medias" : "Pendientes", items: visible });
     }
 
     collection.innerHTML = "";
     groups.forEach(group => collection.appendChild(createGroup(group, updatedId)));
 
-    emptyMessage.hidden = groups.length > 0;
-    emptyMessage.textContent = filters.tab === "pending" && !filters.query.trim() && !activeFilterCount()
-        ? "No tienes juegos pendientes."
-        : "No hay juegos que coincidan.";
+    // Mensaje cuando la pestaña no tiene juegos (además de "Jugando ahora")
+    emptyMessage.hidden = visible.length > 0;
+    if (narrowed) {
+        emptyMessage.textContent = "No hay juegos que coincidan.";
+    } else {
+        emptyMessage.textContent = filters.tab === "pending" ? "No tienes juegos pendientes." : "Aún no has terminado ni dejado a medias ningún juego.";
+    }
 }
 
 
@@ -652,48 +657,31 @@ updateTopbarShadow();
 ================================= */
 
 function buildStatusControl(container, onChange) {
-    let value = "pending";
-    const buttons = {};
+    const select = document.createElement("select");
+    select.className = "control";
+    select.setAttribute("aria-labelledby", container.dataset.labelledby);
+    STATUS_ORDER.forEach(key => select.add(new Option(STATUSES[key].label, key)));
 
-    STATUS_ORDER.forEach((key, index) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = `status-option is-${key}`;
-        button.setAttribute("role", "radio");
-        button.innerHTML = statusIcon(key);
-        button.append(STATUSES[key].label);
-        button.addEventListener("click", () => {
-            set(key);
-            onChange?.(key);
-        });
+    // Icono del estado elegido, a la izquierda, con su color
+    const icon = document.createElement("span");
+    icon.className = "status-select-icon";
 
-        // Flechas para moverse entre opciones, como un grupo de radios
-        button.addEventListener("keydown", event => {
-            const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-            if (!step) return;
-            event.preventDefault();
-            const next = STATUS_ORDER[(index + step + STATUS_ORDER.length) % STATUS_ORDER.length];
-            set(next);
-            onChange?.(next);
-            buttons[next].focus();
-        });
-
-        buttons[key] = button;
-        container.appendChild(button);
-    });
+    container.append(icon, select);
+    container.insertAdjacentHTML("beforeend", '<svg class="select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
 
     function set(key) {
-        value = key;
-        STATUS_ORDER.forEach(k => {
-            const on = k === key;
-            buttons[k].classList.toggle("is-selected", on);
-            buttons[k].setAttribute("aria-checked", String(on));
-            buttons[k].tabIndex = on ? 0 : -1;
-        });
+        select.value = key;
+        icon.innerHTML = statusIcon(key, 18);
+        container.className = `select-pill status-select is-${key}`;
     }
 
-    set(value);
-    return { set, get: () => value };
+    select.addEventListener("change", () => {
+        set(select.value);
+        onChange?.(select.value);
+    });
+
+    set("pending");
+    return { set, get: () => select.value };
 }
 
 dialogStatus = buildStatusControl(fieldStatus);
@@ -899,32 +887,40 @@ function setSearchOpen(open) {
     searchBox.classList.toggle("is-open", open);
     searchToggle.setAttribute("aria-expanded", String(open));
     searchInput.tabIndex = open ? 0 : -1;
-    searchClose.hidden = !open;
-    if (open) {
-        searchInput.focus();
-    } else if (filters.query) {
-        searchInput.value = "";
-        filters.query = "";
-        render();
-    }
+    if (open) searchInput.focus();
+}
+
+function setQuery(value) {
+    searchInput.value = value;
+    filters.query = value;
+    searchClose.hidden = value === "";
+    render();
 }
 
 searchToggle.addEventListener("click", () => setSearchOpen(true));
+
+// La X solo borra lo escrito; el buscador sigue abierto
 searchClose.addEventListener("click", () => {
-    setSearchOpen(false);
-    searchToggle.focus();
+    setQuery("");
+    searchInput.focus();
 });
 
-searchInput.addEventListener("input", () => {
-    filters.query = searchInput.value;
-    render();
-});
+searchInput.addEventListener("input", () => setQuery(searchInput.value));
 
+// Escape borra y cierra
 searchInput.addEventListener("keydown", event => {
     if (event.key === "Escape") {
         event.stopPropagation();
+        setQuery("");
         setSearchOpen(false);
         searchToggle.focus();
+    }
+});
+
+// Al pulsar fuera se cierra, salvo que haya una búsqueda escrita
+document.addEventListener("pointerdown", event => {
+    if (searchBox.classList.contains("is-open") && !searchBox.contains(event.target) && !filters.query) {
+        setSearchOpen(false);
     }
 });
 

@@ -76,8 +76,8 @@
                     <button type="button" class="search-toggle" id="search-toggle" aria-label="Buscar" aria-expanded="false" aria-controls="search">
                         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
                     </button>
-                    <input class="search-input" type="search" id="search" placeholder="Buscar en mi colección" aria-label="Buscar juego" autocomplete="off" tabindex="-1">
-                    <button type="button" class="search-close" id="search-close" aria-label="Cerrar búsqueda" hidden>
+                    <input class="search-input" type="text" id="search" placeholder="Buscar en mi colección" aria-label="Buscar juego" autocomplete="off" tabindex="-1">
+                    <button type="button" class="search-close" id="search-close" aria-label="Borrar búsqueda" hidden>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
                 </div>
@@ -141,7 +141,7 @@
 
             <div class="field">
                 <span class="field-label" id="field-status-label">Estado</span>
-                <div class="status-control" id="field-status" role="radiogroup" aria-labelledby="field-status-label"></div>
+                <span class="select-pill status-select" id="field-status" data-labelledby="field-status-label"></span>
             </div>
 
             <div class="dialog-actions">
@@ -208,7 +208,7 @@
 
             <div class="field">
                 <span class="field-label" id="panel-status-label">Estado</span>
-                <div class="status-control" id="panel-status" role="radiogroup" aria-labelledby="panel-status-label"></div>
+                <span class="select-pill status-select" id="panel-status" data-labelledby="panel-status-label"></span>
                 <p class="status-desc" id="panel-status-desc"></p>
             </div>
         </form>
