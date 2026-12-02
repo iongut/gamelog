@@ -30,11 +30,12 @@ const DEFAULT_GAMES = [
 // Estados de un juego, en el orden en que se muestran
 const RING = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z";
 const STATUSES = {
-    pending:  { label: "No jugado", plural: "No jugados", desc: "Aún no lo has empezado.",    icon: RING + "M12 7.5v4.5l3 2" },
+    pending:  { label: "Pendiente", plural: "Pendientes", desc: "Aún no lo has empezado.",    icon: RING + "M12 7.5v4.5l3 2" },
+    playing:  { label: "Jugando",   plural: "Jugando",    desc: "Lo estás jugando ahora.",    icon: RING + "M10 8.5v7l5.5-3.5z" },
     finished: { label: "Terminado", plural: "Terminados", desc: "Lo has terminado.",          icon: RING + "M8.5 12.5l2.5 2.5 4.5-5" },
-    dropped:  { label: "Dropeado",  plural: "Dropeados",  desc: "Lo empezaste y lo dejaste.", icon: RING + "M8.5 12h7" }
+    dropped:  { label: "A medias",  plural: "A medias",   desc: "Lo empezaste y lo dejaste.", icon: RING + "M8.5 12h7" }
 };
-const STATUS_ORDER = ["pending", "finished", "dropped"];
+const STATUS_ORDER = ["pending", "playing", "finished", "dropped"];
 
 function statusIcon(key, size = 16) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${STATUSES[key].icon}"/></svg>`;
@@ -45,13 +46,13 @@ const UPLOAD_WIDTH = 960;
 const UPLOAD_HEIGHT = 540;
 
 // Cada juego tiene esta forma:
-// { id, title, platform, status ("pending" | "finished" | "dropped"), rating (1-10 | null),
+// { id, title, platform, status ("pending" | "playing" | "finished" | "dropped"), rating (1-10 | null),
 //   image: ruta de images/ | imagen subida (data URL) | "" }
 let games = loadGames();
 
 // Filtros activos
 const filters = {
-    status: "all",     // "all" | "pending" | "finished" | "dropped"
+    status: "all",     // "all" | "pending" | "playing" | "finished" | "dropped"
     platform: "all",   // "all" | nombre de plataforma
     query: ""
 };

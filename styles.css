@@ -26,6 +26,8 @@
     --finished-soft: #e6f5ec;
     --dropped: #a5520c;
     --dropped-soft: #fdf0e2;
+    --playing: #2f5fc4;
+    --playing-soft: #e8effc;
 
     --control-border: #e0e0e0;     /* borde de botones, selectores y campos */
     --control-border-hover: #bdbdbd;
@@ -335,9 +337,9 @@ button {
 }
 
 .summary-tiles {
-    flex: 1 1 480px;
+    flex: 1 1 600px;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
 }
 
@@ -371,6 +373,7 @@ button {
 /* Colores de cada estado, para cualquier elemento con .is-<estado> */
 .is-pending  { --tone: var(--pending);  --soft: var(--pending-soft); }
 .is-finished { --tone: var(--finished); --soft: var(--finished-soft); }
+.is-playing  { --tone: var(--playing);  --soft: var(--playing-soft); }
 .is-dropped  { --tone: var(--dropped);  --soft: var(--dropped-soft); }
 
 /* =================================
@@ -848,7 +851,7 @@ input.control:focus {
 /* Selector de estado (control segmentado) */
 .status-control {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     padding: 4px;
     border-radius: 999px;
@@ -1334,6 +1337,12 @@ body.panel-open {
 
     .summary-tiles {
         grid-template-columns: 1fr;
+    }
+
+    /* Con cuatro estados no caben en una fila: dos por fila */
+    .status-control {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        border-radius: 26px;
     }
 
     .summary-tile {
