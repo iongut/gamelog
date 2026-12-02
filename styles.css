@@ -653,6 +653,102 @@ input.control:focus {
     display: flex;
 }
 
+/* Zona para subir imagen */
+.upload {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-card);
+    border: 1.5px dashed var(--control-border);
+    background: var(--surface-2);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color .2s, background-color .2s, box-shadow .2s;
+}
+
+.upload:hover,
+.upload.is-dragging {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.upload:focus-within {
+    border-color: var(--accent);
+    box-shadow: var(--focus-ring);
+}
+
+.upload img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.upload-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 16px;
+    text-align: center;
+    font-size: 15px;
+    color: var(--muted);
+}
+
+.upload-empty strong {
+    color: var(--text);
+}
+
+.upload-hint {
+    font-size: 13px;
+}
+
+.upload-change {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .92);
+    font-size: 14px;
+    font-weight: 600;
+    display: none;
+    align-items: center;
+}
+
+.upload.has-image {
+    border-style: solid;
+}
+
+.upload.has-image .upload-empty {
+    display: none;
+}
+
+.upload.has-image .upload-change {
+    display: inline-flex;
+}
+
+.link-btn {
+    align-self: flex-start;
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.link-btn:hover {
+    color: var(--text);
+}
+
 .field-row {
     display: flex;
     gap: 12px;

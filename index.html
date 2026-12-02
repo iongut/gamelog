@@ -117,10 +117,20 @@
                 </label>
             </div>
 
-            <label class="field">
-                <span class="field-label">Imagen (URL, opcional)</span>
-                <input class="control" type="url" id="field-image" placeholder="https://…" autocomplete="off">
-            </label>
+            <div class="field">
+                <span class="field-label" id="upload-label">Imagen (opcional)</span>
+                <label class="upload" id="upload">
+                    <input class="sr-only" type="file" id="field-image" accept="image/*" aria-labelledby="upload-label">
+                    <img id="upload-preview" alt="" hidden>
+                    <span class="upload-empty">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                        <span><strong>Sube una imagen</strong> o arrástrala aquí</span>
+                        <span class="upload-hint">Se recorta a 16:9</span>
+                    </span>
+                    <span class="upload-change">Cambiar imagen</span>
+                </label>
+                <button type="button" class="link-btn" id="upload-remove" hidden>Quitar imagen</button>
+            </div>
 
             <label class="switch">
                 <input type="checkbox" id="field-played">

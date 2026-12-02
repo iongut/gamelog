@@ -19,20 +19,21 @@ const PLATFORMS = [
     "Otra"
 ];
 
-// Imágenes de Steam para los juegos de ejemplo.
-// "focus" indica qué parte de la imagen se ve dentro de la card,
-// "zoom" y "origin" permiten acercarla para dejar fuera el logo.
-const STEAM_HERO = id => `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${id}/library_hero.jpg`;
-
-// Juegos de ejemplo para la primera vez que se abre la app
+// Juegos de ejemplo para la primera vez que se abre la app.
+// Sus imágenes están en la carpeta images/ del proyecto, ya recortadas a 16:9.
 const DEFAULT_GAMES = [
-    { id: 1, title: "Death Stranding", platform: "PlayStation 4", played: true, rating: 9, image: STEAM_HERO(1190460), focus: "53% 50%" },
-    { id: 2, title: "The Last of Us", platform: "PlayStation 3", played: true, rating: 10, image: STEAM_HERO(1888930), focus: "45% 50%" },
-    { id: 3, title: "Metal Gear Solid", platform: "PlayStation", played: false, rating: null, image: STEAM_HERO(2131630), focus: "88% 50%", zoom: 1.24, origin: "100% 100%" }
+    { id: 1, title: "Death Stranding", platform: "PlayStation 4", played: true, rating: 9, image: "images/death-stranding.jpg" },
+    { id: 2, title: "The Last of Us", platform: "PlayStation 3", played: true, rating: 10, image: "images/the-last-of-us.jpg" },
+    { id: 3, title: "Metal Gear Solid", platform: "PlayStation", played: false, rating: null, image: "images/metal-gear-solid.jpg" }
 ];
 
+// Tamaño al que se reducen las imágenes que se suben desde la app
+const UPLOAD_WIDTH = 960;
+const UPLOAD_HEIGHT = 540;
+
 // Cada juego tiene esta forma:
-// { id, title, platform, played, rating (1-10 | null), image (URL | ""), focus? }
+// { id, title, platform, played, rating (1-10 | null),
+//   image: ruta de images/ | imagen subida (data URL) | "" }
 let games = loadGames();
 
 // Filtros activos
@@ -65,22 +66,34 @@ function loadGames() {
     }
 }
 
-// Los juegos guardados con la versión anterior no tenían plataforma ni imagen
+// Adapta los juegos guardados con versiones anteriores:
+// la primera no tenía plataforma ni imagen, y la segunda cargaba
+// las imágenes de ejemplo desde Steam con un encuadre propio.
 function upgradeGame(game) {
     const example = DEFAULT_GAMES.find(d => d.id === game.id && d.title === game.title);
-
-    return {
+    const { focus, zoom, origin, ...rest } = game;
+    const upgraded = {
         platform: example ? example.platform : "",
         image: example ? example.image : "",
-        focus: example ? example.focus : undefined,
-        zoom: example ? example.zoom : undefined,
-        origin: example ? example.origin : undefined,
-        ...game
+        ...rest
     };
+
+    if (example && upgraded.image.includes("steamstatic.com")) {
+        upgraded.image = example.image;
+    }
+
+    return upgraded;
 }
 
 function saveGames() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
+        return true;
+    } catch (error) {
+        console.error("No se pudo guardar la colección:", error);
+        alert("No queda espacio en el navegador para guardar más imágenes. Prueba a quitar alguna.");
+        return false;
+    }
 }
 
 
@@ -104,6 +117,9 @@ const fieldTitle = document.getElementById("field-title");
 const fieldPlatform = document.getElementById("field-platform");
 const fieldRating = document.getElementById("field-rating");
 const fieldImage = document.getElementById("field-image");
+const uploadBox = document.getElementById("upload");
+const uploadPreview = document.getElementById("upload-preview");
+const uploadRemove = document.getElementById("upload-remove");
 const fieldPlayed = document.getElementById("field-played");
 
 const appMenuButton = document.getElementById("app-menu-button");
@@ -249,9 +265,6 @@ function createMedia(game) {
         img.src = game.image;
         img.alt = "";
         img.loading = "lazy";
-        if (game.focus) img.style.objectPosition = game.focus;
-        if (game.zoom) img.style.setProperty("--zoom", game.zoom);
-        if (game.origin) img.style.transformOrigin = game.origin;
         // Si la imagen no carga, mostramos la inicial
         img.addEventListener("error", () => img.replaceWith(placeholder));
         media.appendChild(img);
@@ -458,7 +471,7 @@ function openDialog(id = null) {
 
     form.reset();
     fieldTitle.value = game ? game.title : "";
-    fieldImage.value = game ? game.image : "";
+    setUploadImage(game ? game.image : "");
     fieldPlayed.checked = game ? game.played : false;
     fieldRating.value = game && game.rating !== null ? game.rating : "";
 
@@ -479,7 +492,7 @@ form.addEventListener("submit", event => {
     const title = fieldTitle.value.trim();
     if (!title) return;
 
-    const image = fieldImage.value.trim();
+    const image = uploadImage;
     const data = {
         title,
         platform: fieldPlatform.value,
@@ -489,19 +502,78 @@ form.addEventListener("submit", event => {
     };
 
     if (editingId) {
-        const previous = findGame(editingId);
-        // Si cambia la imagen, el encuadre anterior ya no sirve
-        if (previous.image !== image) {
-            data.focus = undefined;
-            data.zoom = undefined;
-            data.origin = undefined;
-        }
         updateGame(editingId, data);
     } else {
         addGame(data);
     }
 
     dialog.close();
+});
+
+/* ---------- Subir imagen ---------- */
+
+// Imagen elegida en la ventana (se guarda al pulsar Añadir / Guardar)
+let uploadImage = "";
+
+function setUploadImage(src) {
+    uploadImage = src;
+    uploadPreview.hidden = !src;
+    uploadPreview.src = src || "";
+    uploadBox.classList.toggle("has-image", Boolean(src));
+    uploadRemove.hidden = !src;
+}
+
+// Recorta la imagen al centro en 16:9 y la reduce para que ocupe poco
+function resizeImage(file) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = UPLOAD_WIDTH;
+            canvas.height = UPLOAD_HEIGHT;
+
+            const scale = Math.max(UPLOAD_WIDTH / img.width, UPLOAD_HEIGHT / img.height);
+            const width = img.width * scale;
+            const height = img.height * scale;
+            canvas.getContext("2d").drawImage(img, (UPLOAD_WIDTH - width) / 2, (UPLOAD_HEIGHT - height) / 2, width, height);
+
+            URL.revokeObjectURL(img.src);
+            resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.onerror = reject;
+        img.src = URL.createObjectURL(file);
+    });
+}
+
+async function handleImageFile(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+
+    try {
+        setUploadImage(await resizeImage(file));
+    } catch (error) {
+        alert("No se pudo leer esa imagen. Prueba con un JPG o PNG.");
+    }
+}
+
+fieldImage.addEventListener("change", () => {
+    handleImageFile(fieldImage.files[0]);
+    fieldImage.value = "";
+});
+
+uploadRemove.addEventListener("click", () => setUploadImage(""));
+
+// Arrastrar y soltar una imagen sobre la zona de subida
+uploadBox.addEventListener("dragover", event => {
+    event.preventDefault();
+    uploadBox.classList.add("is-dragging");
+});
+
+uploadBox.addEventListener("dragleave", () => uploadBox.classList.remove("is-dragging"));
+
+uploadBox.addEventListener("drop", event => {
+    event.preventDefault();
+    uploadBox.classList.remove("is-dragging");
+    handleImageFile(event.dataTransfer.files[0]);
 });
 
 document.querySelectorAll("[data-close-dialog]").forEach(button => {
