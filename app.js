@@ -346,7 +346,7 @@ function createCard(game, index) {
 
     const media = createMedia(game);
 
-    // Etiqueta con el estado sobre la imagen
+    // Etiqueta con el estado, abajo a la derecha junto a la nota
     const chip = document.createElement("span");
     chip.className = `status-chip is-${game.status}`;
     chip.innerHTML = statusIcon(game.status, 15);
@@ -383,10 +383,10 @@ function createCard(game, index) {
     detail.className = "detail";
     detail.textContent = game.rating === null ? "" : "/10";
 
-    rating.append(score, detail);
+    rating.append(score, detail, chip);
     body.append(title, platform, rating);
     if (game.id === panelGameId) card.classList.add("is-selected");
-    card.append(media, chip, body, openButton, createCardMenu(game));
+    card.append(media, body, openButton, createCardMenu(game));
     return card;
 }
 
