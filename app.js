@@ -50,12 +50,41 @@ const UPLOAD_HEIGHT = 540;
 //   image: ruta de images/ | imagen subida (data URL) | "" }
 let games = loadGames();
 
-// Filtros activos
+// Preferencias que se recuerdan en el navegador
+const VIEW_KEY = "gamelog.view";
+const TAB_KEY = "gamelog.tab";
+
+function readPref(key, allowed, fallback) {
+    try {
+        const value = localStorage.getItem(key);
+        return allowed.includes(value) ? value : fallback;
+    } catch (error) {
+        return fallback;
+    }
+}
+
+function writePref(key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch (error) {
+        // Sin almacenamiento: la preferencia solo dura esta visita
+    }
+}
+
+// Vista de la colección: "list" | "cards"
+let view = readPref(VIEW_KEY, ["list", "cards"], "list");
+
+// Pestaña y filtros activos
 const filters = {
-    status: "all",     // "all" | "pending" | "playing" | "finished" | "dropped"
-    platform: "all",   // "all" | nombre de plataforma
+    tab: readPref(TAB_KEY, ["pending", "played"], "played"),  // Pendientes / Jugados
+    platform: "all",    // "all" | nombre de plataforma
+    minRating: 0,       // 0 = cualquiera; 7, 8 o 9 = esa nota o más
+    status: "all",      // solo en Jugados: "all" | "playing" | "finished" | "dropped"
     query: ""
 };
+
+const RATING_FILTERS = [0, 7, 8, 9];
+const PLAYED_STATUSES = ["playing", "finished", "dropped"];
 
 // Juego que se está editando (null = añadiendo uno nuevo)
 let editingId = null;
@@ -120,14 +149,29 @@ function saveGames() {
    3. LOCALIZAR ELEMENTOS HTML
 ================================= */
 
-const grid = document.getElementById("game-grid");
+const collection = document.getElementById("collection");
 const emptyMessage = document.getElementById("empty");
-const summaryTotal = document.getElementById("summary-total");
-const summaryTiles = document.getElementById("summary-tiles");
 
-const statusSelect = document.getElementById("filter-status");
+const tabButtons = document.querySelectorAll("[data-tab]");
+const countPending = document.getElementById("count-pending");
+const countPlayed = document.getElementById("count-played");
+
+const filtersButton = document.getElementById("filters-button");
+const filtersPopover = document.getElementById("filters");
+const filtersCount = document.getElementById("filters-count");
 const platformSelect = document.getElementById("filter-platform");
+const ratingChips = document.getElementById("filter-rating");
+const statusChips = document.getElementById("filter-status");
+const statusFilterField = document.getElementById("filter-status-field");
+const filtersClear = document.getElementById("filters-clear");
+const filtersDone = document.getElementById("filters-done");
+
+const viewButtons = document.querySelectorAll("[data-view]");
+
+const searchBox = document.getElementById("search-box");
+const searchToggle = document.getElementById("search-toggle");
 const searchInput = document.getElementById("search");
+const searchClose = document.getElementById("search-close");
 
 const dialog = document.getElementById("game-dialog");
 const form = document.getElementById("game-form");
@@ -187,12 +231,25 @@ function deleteGame(id) {
    5. FILTRAR
 ================================= */
 
+function isPlayed(game) {
+    return game.status !== "pending";
+}
+
+function activeFilterCount() {
+    return (filters.platform !== "all" ? 1 : 0)
+        + (filters.minRating ? 1 : 0)
+        + (filters.tab === "played" && filters.status !== "all" ? 1 : 0);
+}
+
+// Juegos de la pestaña actual que pasan los filtros y la búsqueda
 function getVisibleGames() {
     const query = filters.query.trim().toLowerCase();
 
     return games
-        .filter(g => filters.status === "all" || g.status === filters.status)
+        .filter(g => (filters.tab === "played" ? isPlayed(g) : !isPlayed(g)))
         .filter(g => filters.platform === "all" || g.platform === filters.platform)
+        .filter(g => !filters.minRating || (g.rating !== null && g.rating >= filters.minRating))
+        .filter(g => filters.tab !== "played" || filters.status === "all" || g.status === filters.status)
         .filter(g => !query || g.title.toLowerCase().includes(query));
 }
 
@@ -203,7 +260,6 @@ function getVisibleGames() {
 
 const STAR_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>';
 const DOTS_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
-const PLUS_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 // Color de fondo suave para juegos sin imagen, siempre el mismo para cada título
 function tintFor(title) {
@@ -216,50 +272,68 @@ function countStatus(key) {
     return games.filter(g => g.status === key).length;
 }
 
-// Resumen: el total de juegos y, separados, los tres estados
-function renderStats() {
-    summaryTotal.textContent = games.length;
+// Pestañas, filtros, vista y contadores
+function renderControls() {
+    const pending = countStatus("pending");
+    countPending.textContent = pending;
+    countPlayed.textContent = games.length - pending;
 
-    summaryTiles.innerHTML = "";
-    STATUS_ORDER.forEach(key => {
-        const tile = document.createElement("div");
-        tile.className = `summary-tile is-${key}`;
-
-        const label = document.createElement("span");
-        label.className = "summary-tile-label";
-        label.innerHTML = statusIcon(key, 18);
-        label.append(STATUSES[key].plural);
-
-        const value = document.createElement("span");
-        value.className = "summary-tile-value";
-        value.textContent = countStatus(key);
-
-        tile.append(label, value);
-        summaryTiles.appendChild(tile);
+    tabButtons.forEach(button => {
+        const on = button.dataset.tab === filters.tab;
+        button.classList.toggle("is-selected", on);
+        button.setAttribute("aria-selected", String(on));
     });
-}
 
-function renderFilterOptions() {
-    statusSelect.innerHTML = "";
-    statusSelect.add(new Option(`Todos (${games.length})`, "all"));
-    STATUS_ORDER.forEach(key => {
-        statusSelect.add(new Option(`${STATUSES[key].plural} (${countStatus(key)})`, key));
+    viewButtons.forEach(button => {
+        const on = button.dataset.view === view;
+        button.classList.toggle("is-selected", on);
+        button.setAttribute("aria-checked", String(on));
     });
-    statusSelect.value = filters.status;
 
     // Solo las plataformas que hay en la colección
     const platforms = [...new Set(games.map(g => g.platform).filter(Boolean))].sort();
     if (filters.platform !== "all" && !platforms.includes(filters.platform)) {
         filters.platform = "all";
     }
-
     platformSelect.innerHTML = "";
-    platformSelect.add(new Option("Todas las plataformas", "all"));
+    platformSelect.add(new Option("Todas", "all"));
     platforms.forEach(p => platformSelect.add(new Option(p, p)));
     platformSelect.value = filters.platform;
 
-    statusSelect.classList.toggle("is-active", filters.status !== "all");
-    platformSelect.classList.toggle("is-active", filters.platform !== "all");
+    renderChips(ratingChips, RATING_FILTERS.map(r => ({
+        label: r === 0 ? "Cualquiera" : `${r} o más`,
+        on: filters.minRating === r,
+        pick: () => { filters.minRating = r; render(); }
+    })));
+
+    statusFilterField.hidden = filters.tab !== "played";
+    renderChips(statusChips, ["all", ...PLAYED_STATUSES].map(key => ({
+        label: key === "all" ? "Todos" : STATUSES[key].plural,
+        on: filters.status === key,
+        pick: () => { filters.status = key; render(); }
+    })));
+
+    const active = activeFilterCount();
+    filtersCount.hidden = active === 0;
+    filtersCount.textContent = active;
+    filtersButton.classList.toggle("is-active", active > 0);
+
+    const visible = getVisibleGames().length;
+    filtersDone.textContent = `Ver ${visible} ${visible === 1 ? "juego" : "juegos"}`;
+}
+
+function renderChips(container, chips) {
+    container.innerHTML = "";
+    chips.forEach(chip => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "chip";
+        button.textContent = chip.label;
+        button.classList.toggle("is-selected", chip.on);
+        button.setAttribute("aria-pressed", String(chip.on));
+        button.addEventListener("click", chip.pick);
+        container.appendChild(button);
+    });
 }
 
 function createMedia(game) {
@@ -341,7 +415,7 @@ function createCardMenu(game) {
 
 function createCard(game, index) {
     const card = document.createElement("article");
-    card.className = "card";
+    card.className = "card game-item";
     card.style.setProperty("--i", index);
     card.dataset.id = game.id;
 
@@ -391,35 +465,136 @@ function createCard(game, index) {
     return card;
 }
 
-function createAddTile(index) {
-    const tile = document.createElement("button");
-    tile.type = "button";
-    tile.className = "add-tile";
-    tile.style.setProperty("--i", index);
-    tile.innerHTML = `<span>${PLUS_ICON}</span>Añadir juego`;
-    tile.addEventListener("click", () => openDialog());
-    return tile;
+// Fila del modo lista
+function createRow(game, index) {
+    const row = document.createElement("article");
+    row.className = "row game-item";
+    row.style.setProperty("--i", index);
+    row.dataset.id = game.id;
+
+    const media = createMedia(game);
+    media.className = "row-media";
+
+    const info = document.createElement("div");
+    info.className = "row-info";
+    const title = document.createElement("h3");
+    title.className = "row-title";
+    title.textContent = game.title;
+    title.title = game.title;
+    const platform = document.createElement("p");
+    platform.className = "row-platform";
+    platform.textContent = game.platform || "Sin plataforma";
+    info.append(title, platform);
+
+    const rating = document.createElement("div");
+    rating.className = "card-rating row-rating";
+    rating.innerHTML = STAR_ICON;
+    const score = document.createElement("span");
+    score.className = "score";
+    score.textContent = game.rating === null ? "Sin nota" : game.rating;
+    const detail = document.createElement("span");
+    detail.className = "detail";
+    detail.textContent = game.rating === null ? "" : "/10";
+    rating.append(score, detail);
+
+    const chip = document.createElement("span");
+    chip.className = `status-chip row-status is-${game.status}`;
+    chip.innerHTML = statusIcon(game.status, 15);
+    chip.append(STATUSES[game.status].label);
+
+    // Botón invisible que cubre la fila: al pulsarla se abre el panel
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "card-open";
+    openButton.setAttribute("aria-label", `Ver detalles de ${game.title}`);
+    openButton.addEventListener("click", () => openPanel(game.id));
+
+    const menu = createCardMenu(game);
+    menu.classList.add("row-menu");
+
+    if (game.id === panelGameId) row.classList.add("is-selected");
+    row.append(media, info, rating, chip, openButton, menu);
+    return row;
+}
+
+// Un grupo de juegos (con título opcional) en modo lista o cards
+function createGroup({ title, icon, tone, items, hint }, updatedId) {
+    const section = document.createElement("section");
+    section.className = "group";
+
+    if (title) {
+        section.setAttribute("aria-label", title);
+        const heading = document.createElement("h2");
+        heading.className = "group-title" + (tone ? ` is-${tone}` : "");
+        if (icon) heading.innerHTML = statusIcon(icon, 18);
+        heading.append(title);
+        section.appendChild(heading);
+    }
+
+    if (hint && items.length === 0) {
+        const note = document.createElement("p");
+        note.className = "group-hint";
+        note.innerHTML = "Nada en curso. Abre un juego y márcalo como <strong>Jugando</strong> para tenerlo siempre aquí arriba.";
+        section.appendChild(note);
+        return section;
+    }
+
+    const container = document.createElement("div");
+    if (view === "cards") {
+        container.className = "grid";
+        items.forEach((game, index) => container.appendChild(markUpdated(createCard(game, index), game, updatedId)));
+    } else {
+        container.className = "list";
+        const head = document.createElement("div");
+        head.className = "list-head";
+        head.setAttribute("aria-hidden", "true");
+        head.innerHTML = "<span></span><span>Juego</span><span>Nota</span><span>Estado</span><span></span>";
+        container.appendChild(head);
+        items.forEach((game, index) => container.appendChild(markUpdated(createRow(game, index), game, updatedId)));
+    }
+    section.appendChild(container);
+    return section;
+}
+
+function markUpdated(element, game, updatedId) {
+    if (game.id === updatedId) {
+        element.classList.add("is-updated");
+        element.style.animation = "none";
+    }
+    return element;
 }
 
 // updatedId: juego recién modificado, para animar su nota
 function render(updatedId = null) {
-    renderStats();
-    renderFilterOptions();
+    renderControls();
 
     const visible = getVisibleGames();
-    grid.innerHTML = "";
-    emptyMessage.hidden = visible.length > 0;
+    const groups = [];
 
-    visible.forEach((game, index) => {
-        const card = createCard(game, index);
-        if (game.id === updatedId) {
-            card.classList.add("is-updated");
-            card.style.animation = "none";
+    if (filters.tab === "played") {
+        // Lo que estás jugando va siempre primero
+        const playing = visible.filter(g => g.status === "playing");
+        const rest = visible.filter(g => g.status !== "playing");
+        const showPlaying = filters.status === "all" || filters.status === "playing";
+        const narrowed = filters.query.trim() !== "" || activeFilterCount() > 0;
+
+        if (showPlaying && (playing.length || !narrowed)) {
+            groups.push({ title: "Jugando ahora", icon: "playing", tone: "playing", items: playing, hint: true });
         }
-        grid.appendChild(card);
-    });
+        if (rest.length) {
+            groups.push({ title: "Terminados y a medias", items: rest });
+        }
+    } else if (visible.length) {
+        groups.push({ items: visible });
+    }
 
-    grid.appendChild(createAddTile(visible.length));
+    collection.innerHTML = "";
+    groups.forEach(group => collection.appendChild(createGroup(group, updatedId)));
+
+    emptyMessage.hidden = groups.length > 0;
+    emptyMessage.textContent = filters.tab === "pending" && !filters.query.trim() && !activeFilterCount()
+        ? "No tienes juegos pendientes."
+        : "No hay juegos que coincidan.";
 }
 
 
@@ -446,11 +621,17 @@ function toggleMenu(button, menu) {
 
 document.addEventListener("click", event => {
     if (!event.target.closest(".menu")) closeMenus();
+    setFiltersOpen(false);
 });
 
 document.addEventListener("keydown", event => {
     if (event.key !== "Escape") return;
     closeMenus();
+    if (!filtersPopover.hidden) {
+        setFiltersOpen(false);
+        filtersButton.focus();
+        return;
+    }
     if (panel.classList.contains("is-open")) closePanel();
 });
 
@@ -662,22 +843,89 @@ document.querySelectorAll("[data-open-add]").forEach(button => {
 
 
 /* =================================
-   9. EVENTOS DE LOS FILTROS
+   9. PESTAÑAS, FILTROS, VISTA Y BUSCADOR
 ================================= */
 
-statusSelect.addEventListener("change", () => {
-    filters.status = statusSelect.value;
-    render();
+tabButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        filters.tab = button.dataset.tab;
+        filters.status = "all";
+        writePref(TAB_KEY, filters.tab);
+        render();
+    });
 });
+
+viewButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        view = button.dataset.view;
+        writePref(VIEW_KEY, view);
+        render();
+    });
+});
+
+function setFiltersOpen(open) {
+    filtersPopover.hidden = !open;
+    filtersButton.setAttribute("aria-expanded", String(open));
+    filtersButton.classList.toggle("is-open", open);
+}
+
+filtersButton.addEventListener("click", event => {
+    event.stopPropagation();
+    closeMenus();
+    setFiltersOpen(filtersPopover.hidden);
+});
+
+filtersPopover.addEventListener("click", event => event.stopPropagation());
 
 platformSelect.addEventListener("change", () => {
     filters.platform = platformSelect.value;
     render();
 });
 
+filtersClear.addEventListener("click", () => {
+    filters.platform = "all";
+    filters.minRating = 0;
+    filters.status = "all";
+    render();
+});
+
+filtersDone.addEventListener("click", () => {
+    setFiltersOpen(false);
+    filtersButton.focus();
+});
+
+// El buscador se despliega desde el icono
+function setSearchOpen(open) {
+    searchBox.classList.toggle("is-open", open);
+    searchToggle.setAttribute("aria-expanded", String(open));
+    searchInput.tabIndex = open ? 0 : -1;
+    searchClose.hidden = !open;
+    if (open) {
+        searchInput.focus();
+    } else if (filters.query) {
+        searchInput.value = "";
+        filters.query = "";
+        render();
+    }
+}
+
+searchToggle.addEventListener("click", () => setSearchOpen(true));
+searchClose.addEventListener("click", () => {
+    setSearchOpen(false);
+    searchToggle.focus();
+});
+
 searchInput.addEventListener("input", () => {
     filters.query = searchInput.value;
     render();
+});
+
+searchInput.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+        event.stopPropagation();
+        setSearchOpen(false);
+        searchToggle.focus();
+    }
 });
 
 
@@ -828,8 +1076,8 @@ function openPanel(id) {
     panel.classList.add("is-open");
     panelBackdrop.classList.add("is-open");
 
-    document.querySelectorAll(".card.is-selected").forEach(c => c.classList.remove("is-selected"));
-    document.querySelector(`.card[data-id="${id}"]`)?.classList.add("is-selected");
+    document.querySelectorAll(".game-item.is-selected").forEach(c => c.classList.remove("is-selected"));
+    document.querySelector(`.game-item[data-id="${id}"]`)?.classList.add("is-selected");
 
     panel.querySelector(".panel-close").focus({ preventScroll: true });
 }
@@ -842,7 +1090,7 @@ function closePanel() {
     panel.setAttribute("aria-hidden", "true");
     panel.classList.remove("is-open");
     panelBackdrop.classList.remove("is-open");
-    document.querySelectorAll(".card.is-selected").forEach(c => c.classList.remove("is-selected"));
+    document.querySelectorAll(".game-item.is-selected").forEach(c => c.classList.remove("is-selected"));
 
     if (lastFocused && document.contains(lastFocused)) lastFocused.focus({ preventScroll: true });
 }
