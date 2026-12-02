@@ -155,12 +155,13 @@ function deleteGame(id) {
     const game = findGame(id);
 
     if (!confirm(`¿Eliminar "${game.title}" de tu colección?`)) {
-        return;
+        return false;
     }
 
     games = games.filter(g => g.id !== id);
     saveGames();
     render();
+    return true;
 }
 
 
@@ -293,7 +294,7 @@ function createCardMenu(game) {
     menu.hidden = true;
 
     const actions = [
-        { label: "Editar", run: () => openDialog(game.id) },
+        { label: "Editar", run: () => openPanel(game.id) },
         { label: game.played ? "Marcar como pendiente" : "Marcar como jugado", run: () => togglePlayed(game.id) },
         { label: "Eliminar", run: () => deleteGame(game.id), danger: true }
     ];
@@ -328,6 +329,13 @@ function createCard(game, index) {
 
     const media = createMedia(game);
 
+    // Botón invisible que cubre la card: al pulsarla se abre el panel
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "card-open";
+    openButton.setAttribute("aria-label", `Ver detalles de ${game.title}`);
+    openButton.addEventListener("click", () => openPanel(game.id));
+
     const body = document.createElement("div");
     body.className = "card-body";
 
@@ -355,7 +363,8 @@ function createCard(game, index) {
 
     rating.append(score, detail);
     body.append(title, platform, rating);
-    card.append(media, createCardMenu(game), body);
+    if (game.id === panelGameId) card.classList.add("is-selected");
+    card.append(media, body, openButton, createCardMenu(game));
     return card;
 }
 
@@ -399,7 +408,7 @@ function closeMenus() {
     document.querySelectorAll(".menu").forEach(menu => {
         menu.hidden = true;
     });
-    document.querySelectorAll("[aria-expanded='true']").forEach(button => {
+    document.querySelectorAll(".menu-wrap [aria-expanded='true']").forEach(button => {
         button.setAttribute("aria-expanded", "false");
     });
 }
@@ -417,7 +426,9 @@ document.addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
-    if (event.key === "Escape") closeMenus();
+    if (event.key !== "Escape") return;
+    closeMenus();
+    if (panel.classList.contains("is-open")) closePanel();
 });
 
 appMenuButton.addEventListener("click", event => {
@@ -611,7 +622,248 @@ searchInput.addEventListener("input", () => {
 
 
 /* =================================
-   10. INICIAR APLICACIÓN
+   10. PANEL LATERAL DEL JUEGO
+================================= */
+
+const panel = document.getElementById("game-panel");
+const panelBackdrop = document.getElementById("panel-backdrop");
+const panelForm = document.getElementById("panel-form");
+const panelMedia = document.getElementById("panel-media");
+const panelImage = document.getElementById("panel-image");
+const panelPlaceholder = document.getElementById("panel-placeholder");
+const panelFile = document.getElementById("panel-file");
+const panelUploadText = document.getElementById("panel-upload-text");
+const panelTitle = document.getElementById("panel-title");
+const panelPlatform = document.getElementById("panel-platform");
+const panelPlayed = document.getElementById("panel-played");
+const panelDelete = document.getElementById("panel-delete");
+
+const ratingBox = document.getElementById("rating");
+const ratingValue = document.getElementById("rating-value");
+const ratingNumber = document.getElementById("rating-number");
+const ratingSuffix = document.getElementById("rating-suffix");
+const ratingEditText = document.getElementById("rating-edit-text");
+const ratingSegments = document.getElementById("rating-segments");
+
+// Juego abierto en el panel y copia con los cambios sin guardar
+let panelGameId = null;
+let draft = null;
+let ratingPreview = null;   // nota bajo el ratón (vista previa)
+let lastFocused = null;
+
+// Crea los 10 segmentos de la barra una sola vez
+for (let i = 1; i <= 10; i++) {
+    const segment = document.createElement("button");
+    segment.type = "button";
+    segment.className = "rating-segment";
+    segment.setAttribute("role", "radio");
+    segment.setAttribute("aria-label", `Nota ${i}`);
+    segment.dataset.value = i;
+
+    segment.addEventListener("mouseenter", () => previewRating(i));
+    segment.addEventListener("focus", () => previewRating(i));
+    segment.addEventListener("click", () => pickRating(i));
+    segment.addEventListener("keydown", event => {
+        const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const next = Math.min(10, Math.max(1, i + step));
+        ratingSegments.children[next - 1].focus();
+    });
+
+    ratingSegments.appendChild(segment);
+}
+
+function renderPanelImage() {
+    const hasImage = Boolean(draft.image);
+    panelImage.hidden = !hasImage;
+    panelImage.src = hasImage ? draft.image : "";
+    panelPlaceholder.hidden = hasImage;
+    panelPlaceholder.textContent = (draft.title || "?").charAt(0).toUpperCase();
+    panelMedia.style.setProperty("--tint", tintFor(draft.title || "?"));
+    panelUploadText.textContent = hasImage ? "Cambiar imagen" : "Subir imagen";
+}
+
+function renderRating() {
+    const shown = ratingPreview ?? draft.rating;
+    const isPreview = ratingPreview !== null;
+
+    ratingNumber.textContent = shown === null ? "Sin nota" : shown;
+    ratingNumber.classList.toggle("is-empty", shown === null);
+    ratingSuffix.hidden = shown === null;
+    ratingValue.classList.toggle("is-preview", isPreview);
+    ratingEditText.textContent = draft.rating === null ? "Puntuar" : "Cambiar";
+
+    [...ratingSegments.children].forEach((segment, index) => {
+        const value = index + 1;
+        segment.classList.toggle("is-filled", shown !== null && value <= shown);
+        segment.classList.toggle("is-preview", isPreview);
+        segment.classList.toggle("is-hovered", value === ratingPreview);
+        segment.setAttribute("aria-checked", String(value === draft.rating));
+        // Solo un segmento entra en el orden de tabulación
+        segment.tabIndex = value === (draft.rating ?? 1) ? 0 : -1;
+    });
+}
+
+function setRatingOpen(open) {
+    ratingBox.classList.toggle("is-open", open);
+    ratingValue.setAttribute("aria-expanded", String(open));
+    if (!open) {
+        ratingPreview = null;
+        renderRating();
+    }
+}
+
+function previewRating(value) {
+    ratingPreview = value;
+    renderRating();
+}
+
+function pickRating(value) {
+    draft.rating = value;
+    setRatingOpen(false);
+    ratingValue.classList.remove("is-bumped");
+    void ratingValue.offsetWidth;   // reinicia la animación
+    ratingValue.classList.add("is-bumped");
+}
+
+function openPanel(id) {
+    const game = findGame(id);
+    if (!game) return;
+
+    closeMenus();
+    lastFocused = document.activeElement;
+    panelGameId = id;
+    draft = { ...game };
+
+    panelForm.reset();
+    panelTitle.value = draft.title;
+    panelPlayed.checked = draft.played;
+
+    panelPlatform.innerHTML = "";
+    PLATFORMS.forEach(p => panelPlatform.add(new Option(p, p)));
+    if (draft.platform && !PLATFORMS.includes(draft.platform)) {
+        panelPlatform.add(new Option(draft.platform, draft.platform));
+    }
+    panelPlatform.value = draft.platform || PLATFORMS[0];
+
+    renderPanelImage();
+    setRatingOpen(false);
+
+    // El resto de la página queda inactiva mientras el panel está abierto
+    document.querySelector(".topbar").inert = true;
+    document.querySelector("main").inert = true;
+    document.body.classList.add("panel-open");
+    panel.setAttribute("aria-hidden", "false");
+    panel.classList.add("is-open");
+    panelBackdrop.classList.add("is-open");
+
+    document.querySelectorAll(".card.is-selected").forEach(c => c.classList.remove("is-selected"));
+    document.querySelector(`.card[data-id="${id}"]`)?.classList.add("is-selected");
+
+    panel.querySelector(".panel-close").focus({ preventScroll: true });
+}
+
+function closePanel() {
+    panelGameId = null;
+    document.querySelector(".topbar").inert = false;
+    document.querySelector("main").inert = false;
+    document.body.classList.remove("panel-open");
+    panel.setAttribute("aria-hidden", "true");
+    panel.classList.remove("is-open");
+    panelBackdrop.classList.remove("is-open");
+    document.querySelectorAll(".card.is-selected").forEach(c => c.classList.remove("is-selected"));
+
+    if (lastFocused && document.contains(lastFocused)) lastFocused.focus({ preventScroll: true });
+}
+
+// La barra aparece al pasar el ratón por la nota o al pulsarla
+ratingBox.addEventListener("mouseenter", () => setRatingOpen(true));
+ratingBox.addEventListener("mouseleave", () => setRatingOpen(false));
+ratingValue.addEventListener("click", () => {
+    setRatingOpen(true);
+    ratingSegments.querySelector("[tabindex='0']").focus();
+});
+ratingSegments.addEventListener("mouseleave", () => {
+    ratingPreview = null;
+    renderRating();
+});
+ratingBox.addEventListener("focusout", event => {
+    if (!ratingBox.contains(event.relatedTarget)) setRatingOpen(false);
+});
+
+panelTitle.addEventListener("input", () => {
+    draft.title = panelTitle.value;
+    if (!draft.image) renderPanelImage();
+});
+
+panelPlatform.addEventListener("change", () => {
+    draft.platform = panelPlatform.value;
+});
+
+panelPlayed.addEventListener("change", () => {
+    draft.played = panelPlayed.checked;
+});
+
+panelFile.addEventListener("change", async () => {
+    const file = panelFile.files[0];
+    panelFile.value = "";
+    if (!file || !file.type.startsWith("image/")) return;
+
+    try {
+        draft.image = await resizeImage(file);
+        renderPanelImage();
+    } catch (error) {
+        alert("No se pudo leer esa imagen. Prueba con un JPG o PNG.");
+    }
+});
+
+// También se puede soltar una imagen sobre la cabecera del panel
+panelMedia.addEventListener("dragover", event => {
+    event.preventDefault();
+    panelMedia.classList.add("is-dragging");
+});
+
+panelMedia.addEventListener("dragleave", () => panelMedia.classList.remove("is-dragging"));
+
+panelMedia.addEventListener("drop", async event => {
+    event.preventDefault();
+    panelMedia.classList.remove("is-dragging");
+    const file = event.dataTransfer.files[0];
+    if (!file || !file.type.startsWith("image/")) return;
+    draft.image = await resizeImage(file);
+    renderPanelImage();
+});
+
+panelForm.addEventListener("submit", event => {
+    event.preventDefault();
+
+    const id = panelGameId;
+    const title = draft.title.trim();
+    if (!title) {
+        panelTitle.focus();
+        return;
+    }
+
+    closePanel();
+    updateGame(id, { ...draft, title });
+});
+
+panelDelete.addEventListener("click", () => {
+    const id = panelGameId;
+    if (deleteGame(id)) {
+        lastFocused = null;
+        closePanel();
+    }
+});
+
+document.querySelectorAll("[data-close-panel]").forEach(element => {
+    element.addEventListener("click", closePanel);
+});
+
+
+/* =================================
+   11. INICIAR APLICACIÓN
 ================================= */
 
 fillDialogOptions();
