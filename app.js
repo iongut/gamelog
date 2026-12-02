@@ -706,6 +706,10 @@ const ratingValue = document.getElementById("rating-value");
 const ratingNumber = document.getElementById("rating-number");
 const ratingSuffix = document.getElementById("rating-suffix");
 const ratingEditText = document.getElementById("rating-edit-text");
+const ratingEditIcon = document.getElementById("rating-edit-icon");
+
+const PENCIL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+const CANCEL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const ratingSegments = document.getElementById("rating-segments");
 
 // Juego abierto en el panel y copia con los cambios sin guardar
@@ -755,7 +759,10 @@ function renderRating() {
     ratingNumber.classList.toggle("is-empty", shown === null);
     ratingSuffix.hidden = shown === null;
     ratingValue.classList.toggle("is-preview", isPreview);
-    ratingEditText.textContent = draft.rating === null ? "Puntuar" : "Cambiar";
+    // Cerrada: "Cambiar" (o "Puntuar") con un lápiz. Abierta: "Cancelar" con una X
+    const isOpen = ratingBox.classList.contains("is-open");
+    ratingEditText.textContent = isOpen ? "Cancelar" : (draft.rating === null ? "Puntuar" : "Cambiar");
+    ratingEditIcon.innerHTML = isOpen ? CANCEL_ICON : PENCIL_ICON;
 
     [...ratingSegments.children].forEach((segment, index) => {
         const value = index + 1;
@@ -771,10 +778,8 @@ function renderRating() {
 function setRatingOpen(open) {
     ratingBox.classList.toggle("is-open", open);
     ratingValue.setAttribute("aria-expanded", String(open));
-    if (!open) {
-        ratingPreview = null;
-        renderRating();
-    }
+    if (!open) ratingPreview = null;
+    renderRating();
 }
 
 function previewRating(value) {
@@ -842,11 +847,15 @@ function closePanel() {
 }
 
 // La barra aparece al pasar el ratón por la nota o al pulsarla
-ratingBox.addEventListener("mouseenter", () => setRatingOpen(true));
-ratingBox.addEventListener("mouseleave", () => setRatingOpen(false));
-ratingValue.addEventListener("click", () => {
-    setRatingOpen(true);
-    ratingSegments.querySelector("[tabindex='0']").focus();
+// La barra se abre al pulsar la nota; volver a pulsarla ("Cancelar") la cierra
+// sin cambiar la nota
+ratingValue.addEventListener("click", event => {
+    const open = !ratingBox.classList.contains("is-open");
+    setRatingOpen(open);
+    // Con teclado, el foco pasa directamente a la barra
+    if (open && event.detail === 0) {
+        ratingSegments.querySelector("[tabindex='0']").focus();
+    }
 });
 ratingSegments.addEventListener("mouseleave", () => {
     ratingPreview = null;

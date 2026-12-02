@@ -1197,8 +1197,12 @@ body.panel-open {
     transition: opacity .2s;
 }
 
-.rating.is-open .rating-edit {
-    opacity: 0;
+.rating-edit-icon {
+    display: inline-flex;
+}
+
+.rating-value:hover .rating-edit {
+    color: var(--text);
 }
 
 .rating-collapse {
