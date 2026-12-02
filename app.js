@@ -22,23 +22,36 @@ const PLATFORMS = [
 // Juegos de ejemplo para la primera vez que se abre la app.
 // Sus imágenes están en la carpeta images/ del proyecto, ya recortadas a 16:9.
 const DEFAULT_GAMES = [
-    { id: 1, title: "Death Stranding", platform: "PlayStation 4", played: true, rating: 9, image: "images/death-stranding.jpg" },
-    { id: 2, title: "The Last of Us", platform: "PlayStation 3", played: true, rating: 10, image: "images/the-last-of-us.jpg" },
-    { id: 3, title: "Metal Gear Solid", platform: "PlayStation", played: false, rating: null, image: "images/metal-gear-solid.jpg" }
+    { id: 1, title: "Death Stranding", platform: "PlayStation 4", status: "finished", rating: 9, image: "images/death-stranding.jpg" },
+    { id: 2, title: "The Last of Us", platform: "PlayStation 3", status: "finished", rating: 10, image: "images/the-last-of-us.jpg" },
+    { id: 3, title: "Metal Gear Solid", platform: "PlayStation", status: "pending", rating: null, image: "images/metal-gear-solid.jpg" }
 ];
+
+// Estados de un juego, en el orden en que se muestran
+const RING = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z";
+const STATUSES = {
+    pending:  { label: "No jugado", plural: "No jugados", desc: "Aún no lo has empezado.",    icon: RING + "M12 7.5v4.5l3 2" },
+    finished: { label: "Terminado", plural: "Terminados", desc: "Lo has terminado.",          icon: RING + "M8.5 12.5l2.5 2.5 4.5-5" },
+    dropped:  { label: "Dropeado",  plural: "Dropeados",  desc: "Lo empezaste y lo dejaste.", icon: RING + "M8.5 12h7" }
+};
+const STATUS_ORDER = ["pending", "finished", "dropped"];
+
+function statusIcon(key, size = 16) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${STATUSES[key].icon}"/></svg>`;
+}
 
 // Tamaño al que se reducen las imágenes que se suben desde la app
 const UPLOAD_WIDTH = 960;
 const UPLOAD_HEIGHT = 540;
 
 // Cada juego tiene esta forma:
-// { id, title, platform, played, rating (1-10 | null),
+// { id, title, platform, status ("pending" | "finished" | "dropped"), rating (1-10 | null),
 //   image: ruta de images/ | imagen subida (data URL) | "" }
 let games = loadGames();
 
 // Filtros activos
 const filters = {
-    status: "all",     // "all" | "played" | "pending"
+    status: "all",     // "all" | "pending" | "finished" | "dropped"
     platform: "all",   // "all" | nombre de plataforma
     query: ""
 };
@@ -67,16 +80,21 @@ function loadGames() {
 }
 
 // Adapta los juegos guardados con versiones anteriores:
-// la primera no tenía plataforma ni imagen, y la segunda cargaba
-// las imágenes de ejemplo desde Steam con un encuadre propio.
+// la primera no tenía plataforma ni imagen, la segunda cargaba
+// las imágenes de ejemplo desde Steam con un encuadre propio, y hasta
+// ahora el estado era "played" (true = terminado, false = no jugado).
 function upgradeGame(game) {
     const example = DEFAULT_GAMES.find(d => d.id === game.id && d.title === game.title);
-    const { focus, zoom, origin, ...rest } = game;
+    const { focus, zoom, origin, played, ...rest } = game;
     const upgraded = {
         platform: example ? example.platform : "",
         image: example ? example.image : "",
         ...rest
     };
+
+    if (!STATUSES[upgraded.status]) {
+        upgraded.status = played ? "finished" : "pending";
+    }
 
     if (example && upgraded.image.includes("steamstatic.com")) {
         upgraded.image = example.image;
@@ -103,7 +121,8 @@ function saveGames() {
 
 const grid = document.getElementById("game-grid");
 const emptyMessage = document.getElementById("empty");
-const statsList = document.getElementById("stats");
+const summaryTotal = document.getElementById("summary-total");
+const summaryTiles = document.getElementById("summary-tiles");
 
 const statusSelect = document.getElementById("filter-status");
 const platformSelect = document.getElementById("filter-platform");
@@ -120,10 +139,9 @@ const fieldImage = document.getElementById("field-image");
 const uploadBox = document.getElementById("upload");
 const uploadPreview = document.getElementById("upload-preview");
 const uploadRemove = document.getElementById("upload-remove");
-const fieldPlayed = document.getElementById("field-played");
+const fieldStatus = document.getElementById("field-status");
+let dialogStatus = null;   // se crea más abajo, con buildStatusControl
 
-const appMenuButton = document.getElementById("app-menu-button");
-const appMenu = document.getElementById("app-menu");
 
 
 /* =================================
@@ -146,9 +164,8 @@ function updateGame(id, data) {
     render(id);
 }
 
-function togglePlayed(id) {
-    const game = findGame(id);
-    updateGame(id, { played: !game.played });
+function setStatus(id, status) {
+    updateGame(id, { status });
 }
 
 function deleteGame(id) {
@@ -173,7 +190,7 @@ function getVisibleGames() {
     const query = filters.query.trim().toLowerCase();
 
     return games
-        .filter(g => filters.status === "all" || (filters.status === "played" ? g.played : !g.played))
+        .filter(g => filters.status === "all" || g.status === filters.status)
         .filter(g => filters.platform === "all" || g.platform === filters.platform)
         .filter(g => !query || g.title.toLowerCase().includes(query));
 }
@@ -194,46 +211,39 @@ function tintFor(title) {
     return `hsl(${hash} 40% 90%)`;
 }
 
-function formatAverage(value) {
-    return value.toFixed(1).replace(".", ",");
+function countStatus(key) {
+    return games.filter(g => g.status === key).length;
 }
 
+// Resumen: el total de juegos y, separados, los tres estados
 function renderStats() {
-    const played = games.filter(g => g.played).length;
-    const rated = games.filter(g => g.rating !== null);
-    const average = rated.length
-        ? formatAverage(rated.reduce((sum, g) => sum + g.rating, 0) / rated.length)
-        : "—";
+    summaryTotal.textContent = games.length;
 
-    const items = [
-        ["Juegos", games.length],
-        ["Jugados", played],
-        ["Pendientes", games.length - played],
-        ["Nota media", average]
-    ];
+    summaryTiles.innerHTML = "";
+    STATUS_ORDER.forEach(key => {
+        const tile = document.createElement("div");
+        tile.className = `summary-tile is-${key}`;
 
-    statsList.innerHTML = "";
-    items.forEach(([label, value]) => {
-        const wrapper = document.createElement("div");
-        wrapper.className = "stat";
+        const label = document.createElement("span");
+        label.className = "summary-tile-label";
+        label.innerHTML = statusIcon(key, 18);
+        label.append(STATUSES[key].plural);
 
-        const dt = document.createElement("dt");
-        dt.textContent = label;
-        const dd = document.createElement("dd");
-        dd.textContent = value;
+        const value = document.createElement("span");
+        value.className = "summary-tile-value";
+        value.textContent = countStatus(key);
 
-        wrapper.append(dt, dd);
-        statsList.appendChild(wrapper);
+        tile.append(label, value);
+        summaryTiles.appendChild(tile);
     });
 }
 
 function renderFilterOptions() {
-    const played = games.filter(g => g.played).length;
-
     statusSelect.innerHTML = "";
     statusSelect.add(new Option(`Todos (${games.length})`, "all"));
-    statusSelect.add(new Option(`Jugados (${played})`, "played"));
-    statusSelect.add(new Option(`Pendientes (${games.length - played})`, "pending"));
+    STATUS_ORDER.forEach(key => {
+        statusSelect.add(new Option(`${STATUSES[key].plural} (${countStatus(key)})`, key));
+    });
     statusSelect.value = filters.status;
 
     // Solo las plataformas que hay en la colección
@@ -293,9 +303,12 @@ function createCardMenu(game) {
     menu.setAttribute("role", "menu");
     menu.hidden = true;
 
+    // Editar, cambiar a cualquiera de los otros estados y eliminar
     const actions = [
         { label: "Editar", run: () => openPanel(game.id) },
-        { label: game.played ? "Marcar como pendiente" : "Marcar como jugado", run: () => togglePlayed(game.id) },
+        ...STATUS_ORDER
+            .filter(key => key !== game.status)
+            .map(key => ({ label: `Marcar como ${STATUSES[key].label.toLowerCase()}`, icon: key, run: () => setStatus(game.id, key) })),
         { label: "Eliminar", run: () => deleteGame(game.id), danger: true }
     ];
 
@@ -303,8 +316,12 @@ function createCardMenu(game) {
         const item = document.createElement("button");
         item.type = "button";
         item.setAttribute("role", "menuitem");
-        item.textContent = action.label;
-        if (action.danger) item.className = "danger";
+        if (action.icon) {
+            item.innerHTML = statusIcon(action.icon);
+            item.classList.add(`is-${action.icon}`);
+        }
+        item.append(action.label);
+        if (action.danger) item.classList.add("danger");
         item.addEventListener("click", () => {
             closeMenus();
             action.run();
@@ -328,6 +345,12 @@ function createCard(game, index) {
     card.dataset.id = game.id;
 
     const media = createMedia(game);
+
+    // Etiqueta con el estado sobre la imagen
+    const chip = document.createElement("span");
+    chip.className = `status-chip is-${game.status}`;
+    chip.innerHTML = statusIcon(game.status, 15);
+    chip.append(STATUSES[game.status].label);
 
     // Botón invisible que cubre la card: al pulsarla se abre el panel
     const openButton = document.createElement("button");
@@ -358,13 +381,12 @@ function createCard(game, index) {
 
     const detail = document.createElement("span");
     detail.className = "detail";
-    const status = game.played ? "jugado" : "pendiente";
-    detail.textContent = game.rating === null ? `(${status})` : `/10 (${status})`;
+    detail.textContent = game.rating === null ? "" : "/10";
 
     rating.append(score, detail);
     body.append(title, platform, rating);
     if (game.id === panelGameId) card.classList.add("is-selected");
-    card.append(media, body, openButton, createCardMenu(game));
+    card.append(media, chip, body, openButton, createCardMenu(game));
     return card;
 }
 
@@ -431,31 +453,68 @@ document.addEventListener("keydown", event => {
     if (panel.classList.contains("is-open")) closePanel();
 });
 
-appMenuButton.addEventListener("click", event => {
-    event.stopPropagation();
-    toggleMenu(appMenuButton, appMenu);
-});
+// La cabecera se queda fija arriba y muestra una sombra al hacer scroll
+const topbar = document.getElementById("topbar");
 
-appMenu.addEventListener("click", event => {
-    const action = event.target.dataset.appAction;
-    if (!action) return;
-    closeMenus();
+function updateTopbarShadow() {
+    topbar.classList.toggle("is-scrolled", window.scrollY > 4);
+}
 
-    if (action === "export") {
-        const blob = new Blob([JSON.stringify(games, null, 2)], { type: "application/json" });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = "gamelog.json";
-        link.click();
-        URL.revokeObjectURL(link.href);
+window.addEventListener("scroll", updateTopbarShadow, { passive: true });
+updateTopbarShadow();
+
+
+/* =================================
+   7b. SELECTOR DE ESTADO
+   Control segmentado que se usa en la ventana y en el panel.
+================================= */
+
+function buildStatusControl(container, onChange) {
+    let value = "pending";
+    const buttons = {};
+
+    STATUS_ORDER.forEach((key, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = `status-option is-${key}`;
+        button.setAttribute("role", "radio");
+        button.innerHTML = statusIcon(key);
+        button.append(STATUSES[key].label);
+        button.addEventListener("click", () => {
+            set(key);
+            onChange?.(key);
+        });
+
+        // Flechas para moverse entre opciones, como un grupo de radios
+        button.addEventListener("keydown", event => {
+            const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            const next = STATUS_ORDER[(index + step + STATUS_ORDER.length) % STATUS_ORDER.length];
+            set(next);
+            onChange?.(next);
+            buttons[next].focus();
+        });
+
+        buttons[key] = button;
+        container.appendChild(button);
+    });
+
+    function set(key) {
+        value = key;
+        STATUS_ORDER.forEach(k => {
+            const on = k === key;
+            buttons[k].classList.toggle("is-selected", on);
+            buttons[k].setAttribute("aria-checked", String(on));
+            buttons[k].tabIndex = on ? 0 : -1;
+        });
     }
 
-    if (action === "clear" && confirm("¿Borrar todos los juegos de tu colección?")) {
-        games = [];
-        saveGames();
-        render();
-    }
-});
+    set(value);
+    return { set, get: () => value };
+}
+
+dialogStatus = buildStatusControl(fieldStatus);
 
 
 /* =================================
@@ -483,7 +542,7 @@ function openDialog(id = null) {
     form.reset();
     fieldTitle.value = game ? game.title : "";
     setUploadImage(game ? game.image : "");
-    fieldPlayed.checked = game ? game.played : false;
+    dialogStatus.set(game ? game.status : "pending");
     fieldRating.value = game && game.rating !== null ? game.rating : "";
 
     // Si la plataforma guardada no está en la lista, la añadimos
@@ -508,7 +567,7 @@ form.addEventListener("submit", event => {
         title,
         platform: fieldPlatform.value,
         rating: fieldRating.value === "" ? null : Number(fieldRating.value),
-        played: fieldPlayed.checked,
+        status: dialogStatus.get(),
         image
     };
 
@@ -635,7 +694,11 @@ const panelFile = document.getElementById("panel-file");
 const panelUploadText = document.getElementById("panel-upload-text");
 const panelTitle = document.getElementById("panel-title");
 const panelPlatform = document.getElementById("panel-platform");
-const panelPlayed = document.getElementById("panel-played");
+const panelStatusDesc = document.getElementById("panel-status-desc");
+const panelStatus = buildStatusControl(document.getElementById("panel-status"), key => {
+    draft.status = key;
+    panelStatusDesc.textContent = STATUSES[key].desc;
+});
 const panelDelete = document.getElementById("panel-delete");
 
 const ratingBox = document.getElementById("rating");
@@ -738,7 +801,8 @@ function openPanel(id) {
 
     panelForm.reset();
     panelTitle.value = draft.title;
-    panelPlayed.checked = draft.played;
+    panelStatus.set(draft.status);
+    panelStatusDesc.textContent = STATUSES[draft.status].desc;
 
     panelPlatform.innerHTML = "";
     PLATFORMS.forEach(p => panelPlatform.add(new Option(p, p)));
@@ -801,9 +865,6 @@ panelPlatform.addEventListener("change", () => {
     draft.platform = panelPlatform.value;
 });
 
-panelPlayed.addEventListener("change", () => {
-    draft.played = panelPlayed.checked;
-});
 
 panelFile.addEventListener("change", async () => {
     const file = panelFile.files[0];

@@ -17,34 +17,22 @@
 <body>
 
     <!-- Cabecera -->
-    <header class="topbar">
+    <header class="topbar" id="topbar">
         <div class="container topbar-inner">
-            <div>
-                <h1 class="brand">GameLog</h1>
-                <p class="brand-sub">Mi biblioteca de videojuegos</p>
-            </div>
-
-            <div class="menu-wrap">
-                <button type="button" class="icon-btn" id="app-menu-button" aria-label="Más opciones" aria-haspopup="true" aria-expanded="false">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-                </button>
-                <div class="menu" id="app-menu" role="menu" hidden>
-                    <button type="button" role="menuitem" data-app-action="export">Exportar colección</button>
-                    <button type="button" role="menuitem" data-app-action="clear" class="danger">Borrar colección</button>
-                </div>
-            </div>
+            <h1 class="brand">GameLog</h1>
         </div>
     </header>
 
     <main class="container content">
 
         <!-- Resumen -->
-        <section class="section" aria-labelledby="summary-title">
-            <h2 class="section-title" id="summary-title">Resumen</h2>
-
-            <div class="summary">
-                <dl class="stats" id="stats"></dl>
+        <section class="summary" aria-label="Resumen de la colección">
+            <div class="summary-total">
+                <span class="summary-label">Juegos</span>
+                <span class="summary-value" id="summary-total"></span>
             </div>
+            <div class="summary-divider" aria-hidden="true"></div>
+            <div class="summary-tiles" id="summary-tiles"></div>
         </section>
 
         <!-- Colección -->
@@ -132,11 +120,10 @@
                 <button type="button" class="link-btn" id="upload-remove" hidden>Quitar imagen</button>
             </div>
 
-            <label class="switch">
-                <input type="checkbox" id="field-played">
-                <span class="switch-track" aria-hidden="true"></span>
-                <span>Ya lo he jugado</span>
-            </label>
+            <div class="field">
+                <span class="field-label" id="field-status-label">Estado</span>
+                <div class="status-control" id="field-status" role="radiogroup" aria-labelledby="field-status-label"></div>
+            </div>
 
             <div class="dialog-actions">
                 <button type="button" class="btn btn-ghost" data-close-dialog>Cancelar</button>
@@ -201,12 +188,9 @@
             </div>
 
             <div class="field">
-                <span class="field-label">Estado</span>
-                <label class="switch">
-                    <input type="checkbox" id="panel-played">
-                    <span class="switch-track" aria-hidden="true"></span>
-                    <span>Ya lo he jugado</span>
-                </label>
+                <span class="field-label" id="panel-status-label">Estado</span>
+                <div class="status-control" id="panel-status" role="radiogroup" aria-labelledby="panel-status-label"></div>
+                <p class="status-desc" id="panel-status-desc"></p>
             </div>
         </form>
 
