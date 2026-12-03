@@ -22,10 +22,21 @@ const PLATFORMS = [
 // Juegos de ejemplo para la primera vez que se abre la app.
 // Sus imágenes están en la carpeta images/ del proyecto, ya recortadas a 16:9.
 const DEFAULT_GAMES = [
-    { id: 1, title: "Death Stranding", platform: "PlayStation 4", status: "finished", rating: 9, image: "images/death-stranding.jpg" },
-    { id: 2, title: "The Last of Us", platform: "PlayStation 3", status: "finished", rating: 10, image: "images/the-last-of-us.jpg" },
-    { id: 3, title: "Metal Gear Solid", platform: "PlayStation", status: "pending", rating: null, image: "images/metal-gear-solid.jpg" }
+    { id: 1, title: "Death Stranding", platform: "PlayStation 4", genres: ["Aventura"], status: "finished", rating: 9, image: "images/death-stranding.jpg" },
+    { id: 2, title: "The Last of Us", platform: "PlayStation 3", genres: ["Acción"], status: "finished", rating: 10, image: "images/the-last-of-us.jpg" },
+    { id: 3, title: "Metal Gear Solid", platform: "PlayStation", genres: ["Sigilo"], status: "pending", rating: null, image: "images/metal-gear-solid.jpg" }
 ];
+
+// Géneros disponibles; cada juego puede tener hasta MAX_GENRES
+const GENRES = ["Acción", "Aventura", "Rol", "Shooter", "Sigilo", "Plataformas", "Estrategia", "Deportes", "Carreras", "Lucha", "Puzle", "Terror", "Simulación"];
+const MAX_GENRES = 3;
+
+// Texto del género en el listado: el género si hay uno, "N géneros" si hay varios
+function genreLabel(genres = []) {
+    if (genres.length === 0) return "—";
+    if (genres.length === 1) return genres[0];
+    return `${genres.length} géneros`;
+}
 
 // Estados de un juego, en el orden en que se muestran
 const RING = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z";
@@ -47,6 +58,7 @@ const UPLOAD_HEIGHT = 540;
 
 // Cada juego tiene esta forma:
 // { id, title, platform, status ("pending" | "playing" | "finished" | "dropped"), rating (1-10 | null),
+//   genres: hasta 3 de GENRES,
 //   image: ruta de images/ | imagen subida (data URL) | "",
 //   notes: [{ id, date (ISO), text }] — las más recientes primero }
 let games = loadGames();
@@ -79,6 +91,7 @@ let view = readPref(VIEW_KEY, ["list", "cards"], "list");
 const filters = {
     tab: readPref(TAB_KEY, ["pending", "played"], "played"),  // Pendientes / Jugados
     platform: "all",    // "all" | nombre de plataforma
+    genre: "all",       // "all" | un género
     minRating: 0,       // 0 = cualquiera; 7, 8 o 9 = esa nota o más
     status: "all",      // solo en Jugados: "all" | "playing" | "finished" | "dropped"
     query: ""
@@ -121,6 +134,7 @@ function upgradeGame(game) {
     const upgraded = {
         platform: example ? example.platform : "",
         image: example ? example.image : "",
+        genres: example ? [...example.genres] : [],
         ...rest
     };
 
@@ -163,6 +177,8 @@ const filtersPopover = document.getElementById("filters");
 const filtersCount = document.getElementById("filters-count");
 const platformSelect = document.getElementById("filter-platform");
 const ratingChips = document.getElementById("filter-rating");
+const genreChips = document.getElementById("filter-genre");
+const genreFilterField = document.getElementById("filter-genre-field");
 const statusChips = document.getElementById("filter-status");
 const statusFilterField = document.getElementById("filter-status-field");
 const filtersClear = document.getElementById("filters-clear");
@@ -240,6 +256,7 @@ function isPlayed(game) {
 
 function activeFilterCount() {
     return (filters.platform !== "all" ? 1 : 0)
+        + (filters.genre !== "all" ? 1 : 0)
         + (filters.minRating ? 1 : 0)
         + (filters.tab === "played" && filters.status !== "all" ? 1 : 0);
 }
@@ -247,6 +264,7 @@ function activeFilterCount() {
 function passesFilters(game) {
     const query = filters.query.trim().toLowerCase();
     return (filters.platform === "all" || game.platform === filters.platform)
+        && (filters.genre === "all" || (game.genres || []).includes(filters.genre))
         && (!filters.minRating || (game.rating !== null && game.rating >= filters.minRating))
         && (!query || game.title.toLowerCase().includes(query));
 }
@@ -309,6 +327,18 @@ function renderControls() {
     platformSelect.add(new Option("Todas", "all"));
     platforms.forEach(p => platformSelect.add(new Option(p, p)));
     platformSelect.value = filters.platform;
+
+    // Solo los géneros que hay en la colección
+    const usedGenres = GENRES.filter(g => games.some(game => (game.genres || []).includes(g)));
+    if (filters.genre !== "all" && !usedGenres.includes(filters.genre)) {
+        filters.genre = "all";
+    }
+    genreFilterField.hidden = usedGenres.length === 0;
+    renderChips(genreChips, ["all", ...usedGenres].map(g => ({
+        label: g === "all" ? "Todos" : g,
+        on: filters.genre === g,
+        pick: () => { filters.genre = g; render(); }
+    })));
 
     renderChips(ratingChips, RATING_FILTERS.map(r => ({
         label: r === 0 ? "Cualquiera" : `${r} o más`,
@@ -507,6 +537,13 @@ function createRow(game, index) {
     detail.textContent = game.rating === null ? "" : "/10";
     rating.append(score, detail);
 
+    // Género: solo en el modo lista
+    const genres = game.genres || [];
+    const genre = document.createElement("span");
+    genre.className = "row-genre" + (genres.length === 0 ? " is-empty" : "");
+    genre.textContent = genreLabel(genres);
+    if (genres.length > 1) genre.title = genres.join(", ");
+
     const chip = document.createElement("span");
     chip.className = `status-chip row-status is-${game.status}`;
     chip.innerHTML = statusIcon(game.status, 15);
@@ -523,7 +560,7 @@ function createRow(game, index) {
     menu.classList.add("row-menu");
 
     if (game.id === panelGameId) row.classList.add("is-selected");
-    row.append(media, info, rating, chip, openButton, menu);
+    row.append(media, info, genre, rating, chip, openButton, menu);
     return row;
 }
 
@@ -558,7 +595,7 @@ function createGroup({ title, icon, tone, items, hint }, updatedId) {
         const head = document.createElement("div");
         head.className = "list-head";
         head.setAttribute("aria-hidden", "true");
-        head.innerHTML = "<span></span><span>Juego</span><span>Nota</span><span>Estado</span><span></span>";
+        head.innerHTML = "<span></span><span>Juego</span><span>Género</span><span>Nota</span><span>Estado</span><span></span>";
         container.appendChild(head);
         items.forEach((game, index) => container.appendChild(markUpdated(createRow(game, index), game, updatedId)));
     }
@@ -884,6 +921,7 @@ platformSelect.addEventListener("change", () => {
 
 filtersClear.addEventListener("click", () => {
     filters.platform = "all";
+    filters.genre = "all";
     filters.minRating = 0;
     filters.status = "all";
     render();
@@ -951,6 +989,8 @@ const panelFile = document.getElementById("panel-file");
 const panelUploadText = document.getElementById("panel-upload-text");
 const panelTitle = document.getElementById("panel-title");
 const panelPlatform = document.getElementById("panel-platform");
+const panelGenres = document.getElementById("panel-genres");
+const panelGenreHint = document.getElementById("panel-genre-hint");
 const panelPendingHint = document.getElementById("panel-pending-hint");
 const panelRated = document.getElementById("panel-rated");
 const panelStatus = buildStatusControl(document.getElementById("panel-status"), key => {
@@ -1078,6 +1118,8 @@ function openPanel(id) {
     panelForm.reset();
     panelTitle.value = draft.title;
     draft.notes = [...(game.notes || [])];
+    draft.genres = [...(game.genres || [])];
+    renderPanelGenres();
     panelStatus.set(draft.status);
     updatePanelRated(false);
     resetNoteCompose();
@@ -1143,6 +1185,33 @@ panelTitle.addEventListener("input", () => {
     draft.title = panelTitle.value;
     if (!draft.image) renderPanelImage();
 });
+
+// Chips de género: se marcan y desmarcan con un toque, hasta 3
+function renderPanelGenres() {
+    const selected = draft.genres;
+    const full = selected.length >= MAX_GENRES;
+    panelGenreHint.textContent = full ? `Máximo ${MAX_GENRES}` : `Hasta ${MAX_GENRES}`;
+    panelGenreHint.classList.toggle("is-full", full);
+
+    panelGenres.innerHTML = "";
+    GENRES.forEach(g => {
+        const on = selected.includes(g);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "chip";
+        button.textContent = g;
+        button.classList.toggle("is-selected", on);
+        button.setAttribute("aria-pressed", String(on));
+        // Con 3 elegidos, el resto se desactiva hasta quitar alguno
+        button.disabled = full && !on;
+        button.addEventListener("click", () => {
+            draft.genres = on ? selected.filter(x => x !== g) : [...selected, g];
+            renderPanelGenres();
+            panelGenres.querySelectorAll(".chip")[GENRES.indexOf(g)].focus();
+        });
+        panelGenres.appendChild(button);
+    });
+}
 
 panelPlatform.addEventListener("change", () => {
     draft.platform = panelPlatform.value;
