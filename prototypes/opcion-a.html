@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Opción A · Estanterías por estado</title>
+    <link rel="stylesheet" href="wireframe.css">
+</head>
+<body>
+
+    <div class="ux-proto-bar">
+        <span><strong>Opción A</strong> · Estanterías por estado</span>
+        <a href="index.html">Volver a las opciones</a>
+    </div>
+
+    <header class="ux-header">
+        <div class="ux-container ux-header__inner">
+            <span class="ux-logo" aria-label="GameLog"></span>
+            <div class="ux-header__actions">
+                <button type="button" class="ux-btn" data-open-add aria-label="Añadir juego">+ <span class="ux-fab-label">Añadir juego</span></button>
+            </div>
+        </div>
+        <div class="ux-container">
+            <!-- Navegación = estado. Una estantería por estado, con contador -->
+            <div class="ux-tabs" role="tablist" aria-label="Estanterías" id="shelves"></div>
+        </div>
+    </header>
+
+    <main class="ux-main">
+        <div class="ux-container">
+            <div class="ux-toolbar">
+                <label class="ux-search">
+                    <span class="ux-glyph" aria-hidden="true">B</span>
+                    <input type="search" id="search" placeholder="Buscar en esta estantería" aria-label="Buscar juego">
+                </label>
+                <span class="ux-toolbar__spacer"></span>
+                <div class="ux-chips" id="platform-chips" role="group" aria-label="Plataforma"></div>
+            </div>
+            <div id="shelf"></div>
+        </div>
+    </main>
+
+    <!-- Drawer de ficha -->
+    <div class="ux-scrim" id="scrim" data-close-drawer></div>
+    <aside class="ux-drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
+        <div class="ux-drawer__img">
+            <button type="button" class="ux-icon-btn ux-drawer__close" data-close-drawer aria-label="Cerrar">✕</button>
+        </div>
+        <div class="ux-drawer__body" id="drawer-body"></div>
+        <div class="ux-drawer__foot">
+            <button type="button" class="ux-btn ux-btn--ghost" data-close-drawer>Cancelar</button>
+            <button type="button" class="ux-btn" id="drawer-save">Guardar</button>
+        </div>
+    </aside>
+
+    <!-- Modal de añadir -->
+    <dialog class="ux-modal" id="add-dialog" aria-labelledby="add-title">
+        <form class="ux-modal__form" id="add-form" method="dialog">
+            <h2 class="ux-modal__title" id="add-title">Añadir juego</h2>
+            <label class="ux-field">
+                <span class="ux-field__label">Nombre del juego</span>
+                <input class="ux-input" name="title" required autocomplete="off">
+            </label>
+            <label class="ux-field">
+                <span class="ux-field__label">Plataforma</span>
+                <select class="ux-input" name="platform">
+                    <option>PlayStation 5</option><option>Nintendo Switch</option><option>PC</option><option>Xbox Series X|S</option>
+                </select>
+            </label>
+            <label class="ux-field">
+                <span class="ux-field__label">Estantería</span>
+                <select class="ux-input" name="when" id="add-status"></select>
+            </label>
+            <div class="ux-modal__actions">
+                <button type="button" class="ux-btn ux-btn--ghost" data-close-add>Cancelar</button>
+                <button type="submit" class="ux-btn">Añadir</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div class="ux-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="proto.js"></script>
+    <script>
+        const SHELVES = ["all", "playing", "pending", "finished", "dropped"];
+        const state = { shelf: "playing", platform: "all", query: "" };
+
+        function shelfLabel(key) { return key === "all" ? "Todos" : STATUSES[key].plural; }
+        function inShelf(g, key) { return key === "all" || g.status === key; }
+
+        function render() {
+            // Estanterías con contador
+            $("#shelves").innerHTML = SHELVES.map(key => `
+                <button type="button" class="ux-tabs__tab" role="tab" aria-selected="${state.shelf === key}" data-shelf="${key}">
+                    ${shelfLabel(key)} <span class="ux-count">${games.filter(g => inShelf(g, key)).length}</span>
+                </button>`).join("");
+
+            // Plataformas presentes en la estantería
+            const inThis = games.filter(g => inShelf(g, state.shelf));
+            const platforms = ["all", ...new Set(inThis.map(g => g.platform))];
+            if (!platforms.includes(state.platform)) state.platform = "all";
+            $("#platform-chips").innerHTML = platforms.map(p => `
+                <button type="button" class="ux-chip ${state.platform === p ? "is-active" : ""}" aria-pressed="${state.platform === p}" data-platform="${esc(p)}">${p === "all" ? "Todas" : esc(p)}</button>`).join("");
+
+            const q = state.query.toLowerCase();
+            const list = inThis
+                .filter(g => state.platform === "all" || g.platform === state.platform)
+                .filter(g => !q || g.title.toLowerCase().includes(q));
+
+            if (!list.length) {
+                $("#shelf").innerHTML = `<p class="ux-empty">No hay juegos en ${shelfLabel(state.shelf).toLowerCase()} con estos filtros.</p>`;
+                return;
+            }
+            $("#shelf").innerHTML = `<div class="ux-grid">${list.map(g => `
+                <button type="button" class="ux-card" data-open="${g.id}">
+                    <span class="ux-card__img"></span>
+                    <span class="ux-card__body">
+                        <span class="ux-card__title">${esc(g.title)}</span>
+                        <span class="ux-card__meta">${esc(g.platform)} · ${esc(g.genres.join(", "))}</span>
+                        <span class="ux-card__foot">
+                            ${statusTag(g)}
+                            <span class="ux-card__meta">${ratingText(g)}</span>
+                        </span>
+                    </span>
+                </button>`).join("")}</div>`;
+        }
+
+        Proto.render = render;
+
+        document.addEventListener("click", e => {
+            const s = e.target.closest("[data-shelf]");
+            if (s) { state.shelf = s.dataset.shelf; render(); return; }
+            const p = e.target.closest("[data-platform]");
+            if (p) { state.platform = p.dataset.platform; render(); }
+        });
+        $("#search").addEventListener("input", e => { state.query = e.target.value; render(); });
+
+        // Añadir: se elige la estantería (estado) de entrada; por defecto, la que estás viendo
+        STATUS_ORDER.forEach(k => $("#add-status").add(new Option(STATUSES[k].label, k)));
+        document.addEventListener("click", e => {
+            if (e.target.closest("[data-open-add]")) $("#add-status").value = state.shelf === "all" ? "pending" : state.shelf;
+        });
+        $("#add-form").addEventListener("submit", e => {
+            const data = readAdd();
+            if (!data) { e.preventDefault(); return; }
+            games.unshift({ id: nextId++, title: data.title, platform: data.platform, genres: ["Sin género"], status: data.choice, rating: null, queue: data.choice === "pending" ? "someday" : null });
+            render();
+            toast(`${data.title} añadido a ${STATUSES[data.choice].plural}`);
+        });
+
+        render();
+    </script>
+</body>
+</html>

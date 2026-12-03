@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Opción B · Cola Ahora / Siguiente</title>
+    <link rel="stylesheet" href="wireframe.css">
+    <style>
+        .ux-start { min-height: var(--control-height-sm); font-size: 13px; padding: 0 var(--space-3); }
+        @media (max-width: 767px) { .ux-start__label { display: none; } }
+        .ux-link { border: 0; background: none; padding: var(--space-2) 0; color: var(--wf-700); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; min-height: var(--control-height-sm); }
+        .ux-when { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+        .ux-when label { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); min-height: var(--control-height-md); border: 1px solid var(--wf-300); border-radius: var(--radius-sm); cursor: pointer; }
+        .ux-when label:has(input:checked) { border-color: var(--wf-800); box-shadow: inset 0 0 0 1px var(--wf-800); }
+        .ux-when small { color: var(--color-text-muted); font-size: 12px; }
+        .ux-when input { position: absolute; opacity: 0; pointer-events: none; }
+        .ux-when label:has(input:focus-visible) { outline: 2px solid var(--wf-800); outline-offset: 2px; }
+        @media (max-width: 420px) { .ux-when { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body class="has-bottom-nav">
+
+    <div class="ux-proto-bar">
+        <span><strong>Opción B</strong> · Cola Ahora / Siguiente / Algún día</span>
+        <a href="index.html">Volver a las opciones</a>
+    </div>
+
+    <header class="ux-header">
+        <div class="ux-container ux-header__inner">
+            <span class="ux-logo" aria-label="GameLog"></span>
+            <!-- Tablet y escritorio: navegación arriba -->
+            <nav class="ux-top-nav" aria-label="Secciones" id="top-nav"></nav>
+            <div class="ux-header__actions">
+                <button type="button" class="ux-btn" data-open-add aria-label="Añadir juego">+ <span class="ux-fab-label">Añadir juego</span></button>
+            </div>
+        </div>
+    </header>
+
+    <main class="ux-main">
+        <div class="ux-container" id="view"></div>
+    </main>
+
+    <!-- Móvil: navegación abajo -->
+    <nav class="ux-bottom-nav" aria-label="Secciones" id="bottom-nav"></nav>
+
+    <!-- Drawer de ficha -->
+    <div class="ux-scrim" id="scrim" data-close-drawer></div>
+    <aside class="ux-drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
+        <div class="ux-drawer__img">
+            <button type="button" class="ux-icon-btn ux-drawer__close" data-close-drawer aria-label="Cerrar">✕</button>
+        </div>
+        <div class="ux-drawer__body" id="drawer-body"></div>
+        <div class="ux-drawer__foot">
+            <button type="button" class="ux-btn ux-btn--ghost" data-close-drawer>Cancelar</button>
+            <button type="button" class="ux-btn" id="drawer-save">Guardar</button>
+        </div>
+    </aside>
+
+    <!-- Modal de añadir: al añadir se decide cuándo (triaje tipo Readwise) -->
+    <dialog class="ux-modal" id="add-dialog" aria-labelledby="add-title">
+        <form class="ux-modal__form" id="add-form" method="dialog">
+            <h2 class="ux-modal__title" id="add-title">Añadir juego</h2>
+            <label class="ux-field">
+                <span class="ux-field__label">Nombre del juego</span>
+                <input class="ux-input" name="title" required autocomplete="off">
+            </label>
+            <label class="ux-field">
+                <span class="ux-field__label">Plataforma</span>
+                <select class="ux-input" name="platform">
+                    <option>PlayStation 5</option><option>Nintendo Switch</option><option>PC</option><option>Xbox Series X|S</option>
+                </select>
+            </label>
+            <fieldset class="ux-field" style="border:0;padding:0;margin:0">
+                <legend class="ux-field__label" style="margin-bottom:var(--space-2)">¿Cuándo vas a jugarlo?</legend>
+                <div class="ux-when">
+                    <label><input type="radio" name="when" value="playing"><span>Ya lo juego</span><small>Jugando ahora</small></label>
+                    <label><input type="radio" name="when" value="next"><span>Siguiente</span><small>Al final de tu cola</small></label>
+                    <label><input type="radio" name="when" value="someday" checked><span>Algún día</span><small>Al backlog</small></label>
+                </div>
+            </fieldset>
+            <div class="ux-modal__actions">
+                <button type="button" class="ux-btn ux-btn--ghost" data-close-add>Cancelar</button>
+                <button type="submit" class="ux-btn">Añadir</button>
+            </div>
+        </form>
+    </dialog>
+
+    <div class="ux-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="proto.js"></script>
+    <script>
+        Proto.useQueue = true;
+
+        const VIEWS = [
+            { key: "home",    label: "Inicio",    glyph: "I" },
+            { key: "backlog", label: "Backlog",   glyph: "B" },
+            { key: "history", label: "Historial", glyph: "H" }
+        ];
+        const QUEUE_MAX = 5;
+        const state = { view: "home", backlogTab: "next", historyFilter: "all", platform: "all", query: "" };
+
+        /* ---------- Navegación ---------- */
+        function renderNav() {
+            $("#top-nav").innerHTML = VIEWS.map(v => `
+                <button type="button" class="ux-top-nav__item" data-view="${v.key}" ${state.view === v.key ? 'aria-current="page"' : ""}>${v.label}</button>`).join("");
+            $("#bottom-nav").innerHTML = VIEWS.map(v => `
+                <button type="button" class="ux-bottom-nav__item" data-view="${v.key}" ${state.view === v.key ? 'aria-current="page"' : ""}>
+                    <span class="ux-glyph" aria-hidden="true">${v.glyph}</span>${v.label}
+                </button>`).join("");
+        }
+
+        /* ---------- Piezas ---------- */
+        function queueList(items, { compact = false } = {}) {
+            if (!items.length) return `<p class="ux-empty">Tu cola está vacía. Elige qué jugar después desde el backlog.</p>`;
+            return `<ol class="ux-queue" id="queue">${items.map((g, i) => `
+                <li class="ux-queue__item" draggable="true" data-drag="${g.id}">
+                    <span class="ux-queue__pos" aria-hidden="true">${i + 1}</span>
+                    <span class="ux-queue__thumb"></span>
+                    <button type="button" class="ux-queue__open" data-open="${g.id}">
+                        <span class="ux-queue__title">${esc(g.title)}</span>
+                        <span class="ux-queue__meta">${esc(g.platform)} · ${esc(g.genres.join(", "))}</span>
+                    </button>
+                    <span class="ux-queue__actions">
+                        <button type="button" class="ux-icon-btn" data-move="${g.id}" data-dir="-1" aria-label="Subir ${esc(g.title)}" ${i === 0 ? "disabled" : ""}>▲</button>
+                        <button type="button" class="ux-icon-btn" data-move="${g.id}" data-dir="1" aria-label="Bajar ${esc(g.title)}" ${i === items.length - 1 ? "disabled" : ""}>▼</button>
+                        ${compact ? "" : `<button type="button" class="ux-btn ux-btn--ghost ux-start" data-start="${g.id}" aria-label="Empezar ${esc(g.title)}">▶ <span class="ux-start__label">Empezar</span></button>`}
+                        <span class="ux-icon-btn ux-queue__handle" aria-hidden="true" title="Arrastra para reordenar">⋮⋮</span>
+                    </span>
+                </li>`).join("")}</ol>`;
+        }
+
+        function rows(items, action) {
+            return `<ul class="ux-rows">${items.map(g => `
+                <li style="position:relative">
+                    <button type="button" class="ux-row" data-open="${g.id}">
+                        <span class="ux-row__thumb"></span>
+                        <span class="ux-row__text">
+                            <span class="ux-row__title">${esc(g.title)}</span>
+                            <span class="ux-row__meta">${esc(g.platform)} · ${esc(g.genres.join(", "))}</span>
+                        </span>
+                        <span style="width:${action ? 120 : 0}px"></span>
+                    </button>
+                    ${action ? action(g) : ""}
+                </li>`).join("")}</ul>`;
+        }
+
+        function platformChips(list) {
+            const platforms = ["all", ...new Set(list.map(g => g.platform))];
+            if (!platforms.includes(state.platform)) state.platform = "all";
+            return `<div class="ux-chips" role="group" aria-label="Plataforma">${platforms.map(p => `
+                <button type="button" class="ux-chip ${state.platform === p ? "is-active" : ""}" aria-pressed="${state.platform === p}" data-platform="${esc(p)}">${p === "all" ? "Todas" : esc(p)}</button>`).join("")}</div>`;
+        }
+
+        function applyFilters(list) {
+            const q = state.query.toLowerCase();
+            return list.filter(g => (state.platform === "all" || g.platform === state.platform) && (!q || g.title.toLowerCase().includes(q)));
+        }
+
+        function searchBox(placeholder) {
+            return `<label class="ux-search"><span class="ux-glyph" aria-hidden="true">B</span>
+                <input type="search" id="search" placeholder="${placeholder}" aria-label="Buscar juego" value="${esc(state.query)}"></label>`;
+        }
+
+        /* ---------- Vistas ---------- */
+        function viewHome() {
+            const playing = games.filter(g => g.status === "playing");
+            const queue = nextQueue();
+            const someday = games.filter(g => g.status === "pending" && g.queue !== "next").length;
+            return `
+                <section class="ux-section" aria-labelledby="h-now">
+                    <div class="ux-section__head">
+                        <h1 class="ux-section__title" id="h-now">Jugando ahora</h1>
+                        <span class="ux-section__meta">${playing.length}</span>
+                    </div>
+                    ${playing.length ? `<div class="ux-hero-list">${playing.map(g => `
+                        <button type="button" class="ux-hero" data-open="${g.id}">
+                            <span class="ux-hero__img"></span>
+                            <span class="ux-hero__body">
+                                <span class="ux-hero__title">${esc(g.title)}</span>
+                                <span class="ux-card__meta">${esc(g.platform)}${g.rating ? ` · ${g.rating}/10` : ""}</span>
+                                ${g.note ? `<span class="ux-hero__note">${esc(g.note)}</span>` : ""}
+                            </span>
+                        </button>`).join("")}</div>`
+                    : `<p class="ux-empty">No estás jugando nada. Empieza el primero de tu cola.</p>`}
+                </section>
+
+                <section class="ux-section" aria-labelledby="h-next">
+                    <div class="ux-section__head">
+                        <h2 class="ux-section__title" id="h-next">Siguiente</h2>
+                        <span class="ux-section__meta">${queue.length} de ${QUEUE_MAX}</span>
+                    </div>
+                    ${queueList(queue)}
+                    <button type="button" class="ux-link" data-view="backlog" data-backlog-tab="someday">Ver backlog · ${someday} en Algún día</button>
+                </section>`;
+        }
+
+        function viewBacklog() {
+            const next = nextQueue();
+            const someday = games.filter(g => g.status === "pending" && g.queue !== "next");
+            const tabs = [
+                { key: "next", label: "Siguiente", n: next.length },
+                { key: "someday", label: "Algún día", n: someday.length }
+            ];
+            const source = state.backlogTab === "next" ? next : someday;
+            const list = applyFilters(source);
+            const full = next.length >= QUEUE_MAX;
+
+            let body;
+            if (!list.length) {
+                body = `<p class="ux-empty">No hay juegos con estos filtros.</p>`;
+            } else if (state.backlogTab === "next") {
+                body = queueList(list, { compact: true });
+            } else {
+                body = rows(list, g => `
+                    <button type="button" class="ux-btn ux-btn--ghost ux-start" style="position:absolute;right:12px;top:50%;transform:translateY(-50%)"
+                        data-promote="${g.id}" ${full ? "disabled title=\"Tu cola está llena\"" : ""}>+ Siguiente</button>`);
+            }
+
+            return `
+                <h1 class="ux-section__title">Backlog</h1>
+                <div class="ux-tabs" role="tablist" aria-label="Backlog" style="margin-top:var(--space-3)">
+                    ${tabs.map(t => `<button type="button" class="ux-tabs__tab" role="tab" aria-selected="${state.backlogTab === t.key}" data-backlog-tab="${t.key}">${t.label} <span class="ux-count">${t.n}</span></button>`).join("")}
+                </div>
+                <div class="ux-toolbar">${searchBox("Buscar en el backlog")}<span class="ux-toolbar__spacer"></span>${platformChips(source)}</div>
+                ${state.backlogTab === "someday" && full ? `<p class="ux-field__hint" style="margin-bottom:var(--space-3)">Tu cola Siguiente está llena (${QUEUE_MAX}). Empieza o quita uno para hacer sitio.</p>` : ""}
+                ${body}`;
+        }
+
+        function viewHistory() {
+            const filters = [
+                { key: "all", label: "Todos" },
+                { key: "finished", label: STATUSES.finished.plural },
+                { key: "dropped", label: STATUSES.dropped.plural }
+            ];
+            const source = games.filter(g => g.status === "finished" || g.status === "dropped");
+            const list = applyFilters(source.filter(g => state.historyFilter === "all" || g.status === state.historyFilter))
+                .sort((a, b) => (b.rating || 0) - (a.rating || 0));
+            return `
+                <h1 class="ux-section__title">Historial</h1>
+                <div class="ux-toolbar">
+                    <div class="ux-chips" role="group" aria-label="Estado">
+                        ${filters.map(f => `<button type="button" class="ux-chip ${state.historyFilter === f.key ? "is-active" : ""}" aria-pressed="${state.historyFilter === f.key}" data-history="${f.key}">${f.label} <span class="ux-count">${source.filter(g => f.key === "all" || g.status === f.key).length}</span></button>`).join("")}
+                    </div>
+                    <span class="ux-toolbar__spacer"></span>
+                    ${searchBox("Buscar en el historial")}
+                </div>
+                ${list.length ? `<div class="ux-grid">${list.map(g => `
+                    <button type="button" class="ux-card" data-open="${g.id}">
+                        <span class="ux-card__img"></span>
+                        <span class="ux-card__body">
+                            <span class="ux-card__title">${esc(g.title)}</span>
+                            <span class="ux-card__meta">${esc(g.platform)}</span>
+                            <span class="ux-card__foot">${statusTag(g)}<strong>${ratingText(g)}</strong></span>
+                        </span>
+                    </button>`).join("")}</div>` : `<p class="ux-empty">Aún no has terminado ningún juego.</p>`}`;
+        }
+
+        function render() {
+            renderNav();
+            const views = { home: viewHome, backlog: viewBacklog, history: viewHistory };
+            const focusSearch = document.activeElement && document.activeElement.id === "search";
+            const caret = focusSearch ? document.activeElement.selectionStart : 0;
+            $("#view").innerHTML = views[state.view]();
+            if (focusSearch && $("#search")) { $("#search").focus(); $("#search").setSelectionRange(caret, caret); }
+            bindDrag();
+        }
+        Proto.render = render;
+
+        /* ---------- Acciones de la cola ---------- */
+        function move(id, dir) {
+            const q = nextQueue();
+            const i = q.findIndex(g => g.id === id);
+            const j = i + dir;
+            if (j < 0 || j >= q.length) return;
+            [q[i].order, q[j].order] = [q[j].order, q[i].order];
+            render();
+            const btn = document.querySelector(`[data-move="${id}"][data-dir="${dir}"]:not([disabled])`) || document.querySelector(`[data-move="${id}"]:not([disabled])`);
+            if (btn) btn.focus();
+        }
+
+        function start(id) {
+            const g = byId(id);
+            g.status = "playing"; g.queue = null;
+            renumberQueue();
+            render();
+            toast(`Empiezas ${g.title}. Ya está en Jugando ahora.`);
+        }
+
+        function promote(id) {
+            const g = byId(id);
+            g.queue = "next"; g.order = nextQueue().length + 1;
+            renumberQueue();
+            render();
+            toast(`${g.title} → Siguiente (#${g.order})`);
+        }
+
+        /* Arrastrar para reordenar (escritorio). En móvil se usan ▲▼ */
+        let dragId = null;
+        function bindDrag() {
+            document.querySelectorAll("[data-drag]").forEach(li => {
+                li.addEventListener("dragstart", e => { dragId = Number(li.dataset.drag); li.classList.add("is-dragging"); e.dataTransfer.effectAllowed = "move"; });
+                li.addEventListener("dragend", () => { li.classList.remove("is-dragging"); document.querySelectorAll(".is-over").forEach(n => n.classList.remove("is-over")); });
+                li.addEventListener("dragover", e => { e.preventDefault(); li.classList.add("is-over"); });
+                li.addEventListener("dragleave", () => li.classList.remove("is-over"));
+                li.addEventListener("drop", e => {
+                    e.preventDefault();
+                    const targetId = Number(li.dataset.drag);
+                    if (!dragId || dragId === targetId) return;
+                    const q = nextQueue().filter(g => g.id !== dragId);
+                    const idx = q.findIndex(g => g.id === targetId);
+                    q.splice(idx, 0, byId(dragId));
+                    q.forEach((g, i) => { g.order = i + 1; });
+                    dragId = null;
+                    render();
+                });
+            });
+        }
+
+        document.addEventListener("click", e => {
+            const v = e.target.closest("[data-view]");
+            if (v) {
+                state.view = v.dataset.view;
+                state.query = ""; state.platform = "all";
+                if (v.dataset.backlogTab) state.backlogTab = v.dataset.backlogTab;
+                render(); window.scrollTo(0, 0); return;
+            }
+            const bt = e.target.closest("[data-backlog-tab]");
+            if (bt) { state.backlogTab = bt.dataset.backlogTab; state.platform = "all"; render(); return; }
+            const h = e.target.closest("[data-history]");
+            if (h) { state.historyFilter = h.dataset.history; render(); return; }
+            const p = e.target.closest("[data-platform]");
+            if (p) { state.platform = p.dataset.platform; render(); return; }
+            const m = e.target.closest("[data-move]");
+            if (m) { move(Number(m.dataset.move), Number(m.dataset.dir)); return; }
+            const s = e.target.closest("[data-start]");
+            if (s) { start(Number(s.dataset.start)); return; }
+            const pr = e.target.closest("[data-promote]");
+            if (pr) { promote(Number(pr.dataset.promote)); }
+        });
+        document.addEventListener("input", e => {
+            if (e.target.id === "search") { state.query = e.target.value; render(); }
+        });
+
+        $("#add-form").addEventListener("submit", e => {
+            const data = readAdd();
+            if (!data) { e.preventDefault(); return; }
+            const g = { id: nextId++, title: data.title, platform: data.platform, genres: ["Sin género"], rating: null };
+            if (data.choice === "next" && nextQueue().length >= QUEUE_MAX) {
+                Object.assign(g, { status: "pending", queue: "someday" });
+                games.push(g);
+                render();
+                toast(`Tu cola está llena: ${data.title} va a Algún día`);
+                return;
+            }
+            if (data.choice === "playing") Object.assign(g, { status: "playing" });
+            else if (data.choice === "next") Object.assign(g, { status: "pending", queue: "next", order: nextQueue().length + 1 });
+            else Object.assign(g, { status: "pending", queue: "someday" });
+            games.push(g);
+            render();
+            const where = { playing: "Jugando ahora", next: `Siguiente (#${g.order})`, someday: "Algún día" }[data.choice];
+            toast(`${data.title} añadido a ${where}`);
+        });
+
+        render();
+    </script>
+</body>
+</html>

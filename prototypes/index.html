@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameLog · Opciones de navegación</title>
+    <link rel="stylesheet" href="wireframe.css">
+    <style>
+        .doc { max-width: 960px; }
+        .doc h1 { font-size: 28px; margin: 0 0 var(--space-2); }
+        .doc h2 { font-size: 20px; margin: var(--space-8) 0 var(--space-3); }
+        .doc p, .doc li { color: var(--wf-700); }
+        .lead { font-size: 17px; }
+        .options { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+        @media (min-width: 768px) { .options { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        .option { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: var(--space-4); display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+        .option.is-rec { border-color: var(--wf-800); box-shadow: inset 0 0 0 1px var(--wf-800); }
+        .option h3 { margin: 0; font-size: 17px; }
+        .option ul { margin: 0; padding-left: 18px; font-size: 14px; }
+        .option .ux-btn { justify-self: start; margin-top: var(--space-2); text-decoration: none; }
+        .sketch { display: grid; gap: 4px; padding: var(--space-3); background: var(--color-surface); border-radius: var(--radius-sm); min-height: 120px; align-content: start; }
+        .sketch .r { display: flex; gap: 4px; }
+        .sketch i { display: block; height: 10px; border-radius: 2px; background: var(--wf-300); flex: 1; }
+        .sketch i.d { background: var(--wf-600); }
+        .sketch i.t { height: 28px; }
+        .sketch i.h { height: 44px; background: var(--wf-400); }
+        .sketch .col { display: grid; gap: 4px; flex: 1; align-content: start; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border); }
+        th { color: var(--wf-600); font-weight: 600; }
+        td.n { text-align: center; }
+        tr.total td { font-weight: 700; border-bottom: 0; }
+        .table-wrap { overflow-x: auto; }
+        .tasks { counter-reset: t; list-style: none; padding: 0; display: grid; gap: var(--space-2); }
+        .tasks li { counter-increment: t; display: flex; gap: var(--space-3); align-items: baseline; }
+        .tasks li::before { content: counter(t); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--wf-800); color: var(--wf-white); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+    <div class="ux-proto-bar"><span><strong>GameLog</strong> · Prototipos de navegación (wireframe)</span><a href="../index.html">App actual</a></div>
+
+    <main class="ux-main">
+        <div class="ux-container doc">
+            <h1>¿Cómo navegar un backlog de juegos?</h1>
+            <p class="lead">La app tiene 4 estados (Pendiente, Jugando, Terminado, A medias) pero solo 2 pestañas (Pendientes / Jugados). "Jugando" se repite en las dos y el backlog no tiene orden, así que la app no responde a la pregunta principal: <strong>¿a qué juego ahora?</strong></p>
+
+            <h2>Tres patrones del benchmark</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Familia</th><th>Referentes</th><th>Patrón</th></tr></thead>
+                    <tbody>
+                        <tr><td>Trackers de medios</td><td>Backloggd, Grouvee, StoryGraph, Hardcover</td><td>Una estantería por estado, con contador. "Lo que estoy jugando o leyendo" fijado arriba.</td></tr>
+                        <tr><td>Lectura pendiente y colas</td><td>Readwise Reader, Instapaper, "Up Next" de podcasts y Trakt</td><td>Clasificar en ahora, después o archivo. La cola tiene orden manual.</td></tr>
+                        <tr><td>Gestores de tareas</td><td>Trello, GitHub Projects, Notion, Things</td><td>Tablero kanban por estado, o vistas Hoy / Próximamente / Algún día.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>Tres opciones</h2>
+            <div class="options">
+                <article class="option">
+                    <div class="sketch" aria-hidden="true">
+                        <div class="r"><i class="d"></i><i></i><i></i><i></i></div>
+                        <div class="r"><i class="t"></i><i class="t"></i></div>
+                        <div class="r"><i class="t"></i><i class="t"></i></div>
+                    </div>
+                    <h3>A · Estanterías por estado</h3>
+                    <ul>
+                        <li>Pestañas: Jugando · Pendientes · Terminados · A medias · Todos</li>
+                        <li>Cambio mínimo y modelo conocido</li>
+                        <li>El backlog sigue sin orden</li>
+                    </ul>
+                    <a class="ux-btn ux-btn--ghost" href="opcion-a.html">Abrir prototipo</a>
+                </article>
+                <article class="option is-rec">
+                    <div class="sketch" aria-hidden="true">
+                        <div class="r"><i class="h"></i><i class="h"></i></div>
+                        <i class="d" style="width:40%;flex:none"></i>
+                        <i></i><i></i><i></i>
+                    </div>
+                    <h3>B · Ahora / Siguiente / Algún día <span class="ux-tag ux-tag--solid">Recomendada</span></h3>
+                    <ul>
+                        <li>Inicio: "Jugando ahora" en destacado y una cola ordenada de hasta 5</li>
+                        <li>Backlog (Siguiente / Algún día) e Historial</li>
+                        <li>Al añadir un juego se decide cuándo jugarlo</li>
+                        <li>Necesita un campo de orden en los datos</li>
+                    </ul>
+                    <a class="ux-btn" href="opcion-b.html">Abrir prototipo</a>
+                </article>
+                <article class="option">
+                    <div class="sketch" aria-hidden="true">
+                        <div class="r">
+                            <div class="col"><i class="d"></i><i class="t"></i><i class="t"></i><i class="t"></i></div>
+                            <div class="col"><i class="d"></i><i class="t"></i></div>
+                            <div class="col"><i class="d"></i><i class="t"></i><i class="t"></i></div>
+                            <div class="col"><i class="d"></i><i class="t"></i></div>
+                        </div>
+                    </div>
+                    <h3>C · Tablero por estado</h3>
+                    <ul>
+                        <li>4 columnas y cambio de estado arrastrando la card</li>
+                        <li>En móvil se convierte en pestañas, que es la opción A</li>
+                        <li>Escala mal: "Terminados" crece sin límite</li>
+                    </ul>
+                    <p class="ux-field__hint">Descartada en la puntuación, por eso no tiene prototipo.</p>
+                </article>
+            </div>
+
+            <h2>Puntuación (1-5)</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Criterio</th><th>A</th><th>B</th><th>C</th></tr></thead>
+                    <tbody>
+                        <tr><td>Responde a "¿a qué juego ahora?"</td><td class="n">2</td><td class="n">5</td><td class="n">3</td></tr>
+                        <tr><td>Encaja con los 4 estados</td><td class="n">5</td><td class="n">4</td><td class="n">5</td></tr>
+                        <tr><td>Escala con 100+ juegos</td><td class="n">4</td><td class="n">4</td><td class="n">2</td></tr>
+                        <tr><td>Móvil</td><td class="n">4</td><td class="n">4</td><td class="n">2</td></tr>
+                        <tr><td>Coste de implementación</td><td class="n">5</td><td class="n">3</td><td class="n">2</td></tr>
+                        <tr class="total"><td>Total</td><td class="n">20</td><td class="n">20</td><td class="n">14</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>A y B empatan en puntos. B gana en el criterio que define el producto y además incluye a A: Backlog e Historial son estanterías.</p>
+
+            <h2>Prueba con usuarios: 4 tareas en A y en B</h2>
+            <ol class="tasks">
+                <li>¿A qué vas a jugar ahora? ¿Y después?</li>
+                <li>Añade "Silent Hill 2" para jugarlo justo después de lo que tienes en marcha.</li>
+                <li>Marca "Death Stranding 2" como terminado y ponle un 9.</li>
+                <li>Encuentra los juegos que dejaste a medias.</li>
+            </ol>
+            <p class="ux-field__hint">Los datos son de ejemplo y viven en memoria: recarga la página para empezar de cero.</p>
+        </div>
+    </main>
+</body>
+</html>
